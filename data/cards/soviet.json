@@ -1,0 +1,33 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"su_rifle","name":"步兵班","nation":"soviet","type":"infantry","cost":1,"rarity":"common","opCost":1,"attack":1,"defense":2,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_militia","name":"民兵","nation":"soviet","type":"infantry","cost":1,"rarity":"uncommon","opCost":1,"attack":1,"defense":1,"keywords":{},"effects":[{"trigger":"ON_DEPLOY","actions":[{"action":"SUMMON","cardId":"tk_res","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"su_sniper","name":"狙擊手","nation":"soviet","type":"infantry","cost":2,"rarity":"uncommon","opCost":1,"attack":1,"defense":2,"keywords":{},"target":{"side":"enemy"},"effects":[{"trigger":"ON_DEPLOY","actions":[{"action":"DAMAGE","target":{"kind":"chosen"},"amount":1}]}]},
+  {"set":"core","status":"TESTED","id":"su_guards","name":"近衛步兵","nation":"soviet","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":3,"keywords":{"guard":1}},
+  {"set":"core","status":"TESTED","id":"su_smg","name":"衝鋒槍手","nation":"soviet","type":"infantry","cost":3,"rarity":"uncommon","opCost":1,"attack":2,"defense":4,"keywords":{"fury":1}},
+  {"set":"core","status":"TESTED","id":"su_t34","name":"T-34","nation":"soviet","type":"tank","cost":4,"rarity":"uncommon","opCost":1,"attack":4,"defense":5,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_kv1","name":"KV-1","nation":"soviet","type":"tank","cost":5,"rarity":"rare","opCost":2,"attack":3,"defense":7,"keywords":{"armor":1,"guard":1}},
+  {"set":"core","status":"TESTED","id":"su_is2","name":"IS-2","nation":"soviet","type":"tank","cost":7,"rarity":"legendary","opCost":2,"attack":7,"defense":6,"keywords":{"armor":1}},
+  {"set":"core","status":"TESTED","id":"su_how","name":"122 榴彈砲","nation":"soviet","type":"artillery","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":2,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_kat","name":"卡秋莎","nation":"soviet","type":"artillery","cost":5,"rarity":"rare","opCost":2,"attack":2,"defense":3,"keywords":{},"effects":[{"trigger":"ON_DEPLOY","actions":[{"action":"DAMAGE","target":{"kind":"random","side":"enemy","count":1},"amount":1,"repeat":4}]}]},
+  {"set":"core","status":"TESTED","id":"su_yak","name":"Yak-1","nation":"soviet","type":"fighter","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":2,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_il2","name":"Il-2","nation":"soviet","type":"bomber","cost":4,"rarity":"uncommon","opCost":2,"attack":2,"defense":5,"keywords":{"armor":1}},
+  {"set":"core","status":"TESTED","id":"su_mob","name":"全民動員","nation":"soviet","type":"order","cost":3,"rarity":"uncommon","effects":[{"trigger":"ON_PLAY","actions":[{"action":"SUMMON","cardId":"tk_res","count":2}]}]},
+  {"set":"core","status":"TESTED","id":"su_ura","name":"烏拉！","nation":"soviet","type":"order","cost":3,"rarity":"rare","effects":[{"trigger":"ON_PLAY","actions":[{"action":"BUFF","target":{"kind":"all","side":"friendly","filter":{"line":"front"}},"attack":1,"defense":1}]}]},
+  {"set":"core","status":"TESTED","id":"su_supply","name":"冬季補給","nation":"soviet","type":"order","cost":1,"rarity":"uncommon","effects":[{"trigger":"ON_PLAY","actions":[{"action":"DRAW","count":1},{"action":"HEAL","target":{"kind":"hq","side":"friendly"},"amount":2}]}]},
+  {"set":"core","status":"TESTED","id":"tk_res","name":"預備隊","nation":"soviet","type":"infantry","cost":0,"rarity":"common","opCost":1,"attack":1,"defense":2,"keywords":{},"token":true},
+  {"set":"core","status":"TESTED","id":"su_partisan","name":"游擊隊","nation":"soviet","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":2,"keywords":{"smoke":1}},
+  {"set":"core","status":"TESTED","id":"su_su76","name":"SU-76","nation":"soviet","type":"tank","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_zis3","name":"ZiS-3 野戰砲","nation":"soviet","type":"artillery","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":2,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_pe2","name":"Pe-2","nation":"soviet","type":"bomber","cost":5,"rarity":"rare","opCost":2,"attack":4,"defense":4,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"su_ditch","name":"反坦克壕","nation":"soviet","type":"order","cost":2,"rarity":"uncommon","target":{"side":"enemy","filter":{"types":["tank"]}},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"DAMAGE","target":{"kind":"chosen"},"amount":3}]}]},
+  {"set":"core","status":"TESTED","id":"su_ct_mud","name":"泥濘季節","nation":"soviet","type":"countermeasure","cost":2,"rarity":"uncommon","counter":{"on":"MOVE"},"effects":[{"trigger":"ON_COUNTER","actions":[{"action":"DEBUFF","target":{"kind":"eventSource"},"attack":2,"defense":0},{"action":"DRAW","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"su_ct_depth","name":"縱深防禦","nation":"soviet","type":"countermeasure","cost":3,"rarity":"rare","counter":{"on":"ATTACK","againstHq":true},"effects":[{"trigger":"ON_COUNTER","actions":[{"action":"CANCEL"},{"action":"SUMMON","cardId":"tk_res","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"su_signal","name":"通信兵","nation":"soviet","type":"infantry","cost":2,"rarity":"uncommon","opCost":1,"attack":1,"defense":3,"keywords":{},"effects":[{"trigger":"ON_DEATH","actions":[{"action":"DRAW","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"su_reserve","name":"後備師","nation":"soviet","type":"infantry","cost":3,"rarity":"uncommon","opCost":1,"attack":1,"defense":4,"keywords":{"mobilize":1}},
+  {"set":"core","status":"TESTED","id":"su_rail","name":"列車砲","nation":"soviet","type":"artillery","cost":6,"rarity":"legendary","opCost":2,"attack":4,"defense":4,"keywords":{},"effects":[{"trigger":"ON_TURN_START","actions":[{"action":"DAMAGE","target":{"kind":"random","side":"enemy","count":1},"amount":2}]}]},
+  {"set":"core","status":"TESTED","id":"su_reform","name":"民兵整編","nation":"soviet","type":"order","cost":2,"rarity":"uncommon","target":{"side":"friendly","filter":{"types":["infantry"]}},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"TRANSFORM","target":{"kind":"chosen"},"cardId":"su_smg"}]}]},
+  {"set":"core","status":"TESTED","id":"su_counter","name":"全面反攻","nation":"soviet","type":"order","cost":6,"rarity":"legendary","target":{"side":"enemy"},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"DESTROY","target":{"kind":"chosen"}}]}]}
+ ]
+}

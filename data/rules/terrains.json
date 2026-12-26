@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "terrains": [
+    { "id": "plains", "name": "平原", "text": "沒有特殊規則。", "mods": {} },
+    { "id": "snow", "name": "雪原", "text": "坦克的行動費 +1。", "mods": { "opCost": { "tank": 1 } } },
+    { "id": "desert", "name": "沙漠", "text": "回合開始時控制前線的一方，該回合多 1 點補給。", "mods": { "frontKredit": 1 } },
+    { "id": "city", "name": "城區", "text": "前線上的步兵每次受到的傷害 -1。", "mods": { "frontArmor": { "infantry": 1 } } },
+    { "id": "jungle", "name": "叢林", "text": "步兵部署時獲得「煙幕」。", "mods": { "deployKeyword": { "infantry": "smoke" } } },
+    { "id": "coast", "name": "海岸", "text": "轟炸機和戰鬥機的攻擊 +1。", "mods": { "attack": { "fighter": 1, "bomber": 1 } } }
+  ]
+}

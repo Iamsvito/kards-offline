@@ -1,0 +1,33 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"uk_home","name":"本土防衛隊","nation":"britain","type":"infantry","cost":1,"rarity":"common","opCost":1,"attack":0,"defense":2,"keywords":{"guard":1}},
+  {"set":"core","status":"TESTED","id":"uk_tommy","name":"英軍步兵","nation":"britain","type":"infantry","cost":1,"rarity":"common","opCost":1,"attack":1,"defense":2,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"uk_cmdo","name":"突擊隊","nation":"britain","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":2,"keywords":{"smoke":1}},
+  {"set":"core","status":"TESTED","id":"uk_high","name":"高地步兵團","nation":"britain","type":"infantry","cost":3,"rarity":"uncommon","opCost":1,"attack":2,"defense":4,"keywords":{"guard":1}},
+  {"set":"core","status":"TESTED","id":"uk_crus","name":"十字軍戰車","nation":"britain","type":"tank","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{"blitz":1}},
+  {"set":"core","status":"TESTED","id":"uk_mat","name":"瑪蒂爾達","nation":"britain","type":"tank","cost":4,"rarity":"uncommon","opCost":2,"attack":2,"defense":5,"keywords":{"armor":2,"guard":1}},
+  {"set":"core","status":"TESTED","id":"uk_firefly","name":"螢火蟲","nation":"britain","type":"tank","cost":5,"rarity":"rare","opCost":2,"attack":6,"defense":4,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"uk_church","name":"邱吉爾戰車","nation":"britain","type":"tank","cost":6,"rarity":"legendary","opCost":2,"attack":5,"defense":7,"keywords":{"armor":1}},
+  {"set":"core","status":"TESTED","id":"uk_25pdr","name":"25 磅砲","nation":"britain","type":"artillery","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":2,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"uk_hurr","name":"颶風式","nation":"britain","type":"fighter","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":3,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"uk_spit","name":"噴火式","nation":"britain","type":"fighter","cost":4,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{"fury":1}},
+  {"set":"core","status":"TESTED","id":"uk_lanc","name":"蘭開斯特","nation":"britain","type":"bomber","cost":6,"rarity":"legendary","opCost":2,"attack":5,"defense":5,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"uk_never","name":"絕不投降","nation":"britain","type":"order","cost":3,"rarity":"legendary","effects":[{"trigger":"ON_PLAY","actions":[{"action":"HEAL","target":{"kind":"hq","side":"friendly"},"amount":5},{"action":"DRAW","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"uk_ultra","name":"超級機密","nation":"britain","type":"order","cost":2,"rarity":"rare","effects":[{"trigger":"ON_PLAY","actions":[{"action":"DRAW","count":2}]}]},
+  {"set":"core","status":"TESTED","id":"uk_bandage","name":"戰地包紮","nation":"britain","type":"order","cost":1,"rarity":"uncommon","target":{"side":"friendly"},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"HEAL","target":{"kind":"chosen"},"amount":4}]}]},
+  {"set":"core","status":"TESTED","id":"uk_barrage","name":"徐進彈幕","nation":"britain","type":"order","cost":3,"rarity":"rare","effects":[{"trigger":"ON_PLAY","actions":[{"action":"DAMAGE","target":{"kind":"all","side":"enemy","filter":{"line":"front"}},"amount":2}]}]},
+  {"set":"core","status":"TESTED","id":"uk_sas","name":"特種空勤團","nation":"britain","type":"infantry","cost":3,"rarity":"uncommon","opCost":1,"attack":2,"defense":2,"keywords":{"smoke":1,"blitz":1}},
+  {"set":"core","status":"TESTED","id":"uk_cromwell","name":"克倫威爾","nation":"britain","type":"tank","cost":4,"rarity":"uncommon","opCost":1,"attack":4,"defense":3,"keywords":{"blitz":1}},
+  {"set":"core","status":"TESTED","id":"uk_mosquito","name":"蚊式","nation":"britain","type":"bomber","cost":4,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"uk_typhoon","name":"颱風式","nation":"britain","type":"fighter","cost":5,"rarity":"rare","opCost":1,"attack":4,"defense":4,"keywords":{},"target":{"side":"enemy"},"effects":[{"trigger":"ON_DEPLOY","actions":[{"action":"DAMAGE","target":{"kind":"chosen"},"amount":2}]}]},
+  {"set":"core","status":"TESTED","id":"uk_bren","name":"布倫機槍","nation":"britain","type":"order","cost":1,"rarity":"uncommon","target":{"side":"friendly","filter":{"types":["infantry"]}},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"BUFF","target":{"kind":"chosen"},"attack":1,"defense":1}]}]},
+  {"set":"core","status":"TESTED","id":"uk_ct_crypt","name":"破譯電文","nation":"britain","type":"countermeasure","cost":3,"rarity":"rare","counter":{"on":"ORDER"},"effects":[{"trigger":"ON_COUNTER","actions":[{"action":"CANCEL"}]}]},
+  {"set":"core","status":"TESTED","id":"uk_ct_decoy","name":"假機場","nation":"britain","type":"countermeasure","cost":2,"rarity":"uncommon","counter":{"on":"ATTACK","sourceTypes":["fighter","bomber"]},"effects":[{"trigger":"ON_COUNTER","actions":[{"action":"CANCEL"},{"action":"HEAL","target":{"kind":"hq","side":"friendly"},"amount":2}]}]},
+  {"set":"core","status":"TESTED","id":"uk_sapper","name":"皇家工兵","nation":"britain","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":3,"keywords":{"entrench":1}},
+  {"set":"core","status":"TESTED","id":"uk_balloon","name":"阻塞氣球","nation":"britain","type":"fighter","cost":2,"rarity":"uncommon","opCost":1,"attack":0,"defense":4,"keywords":{"guard":1},"effects":[{"trigger":"ON_DEFEND","oncePerTurn":true,"actions":[{"action":"DRAW","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"uk_convoy","name":"護航船團","nation":"britain","type":"order","cost":2,"rarity":"uncommon","effects":[{"trigger":"DELAYED","delay":1,"actions":[{"action":"HEAL","target":{"kind":"hq","side":"friendly"},"amount":3},{"action":"DRAW","count":2}]}]},
+  {"set":"core","status":"TESTED","id":"uk_leaflet","name":"心理戰傳單","nation":"britain","type":"order","cost":1,"rarity":"common","target":{"side":"enemy"},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"DEBUFF","target":{"kind":"chosen"},"attack":2,"defense":0},{"action":"DRAW","count":1}]}]},
+  {"set":"core","status":"TESTED","id":"uk_evac","name":"海峽疏散","nation":"britain","type":"order","cost":3,"rarity":"rare","target":{"side":"enemy"},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"RETURN_TO_HAND","target":{"kind":"chosen"}}]}]}
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "hqDefense": 20,
+  "kreditMax": 12,
+  "handMax": 9,
+  "supportUnitSlots": 4,
+  "frontSlots": 5,
+  "firstHand": 4,
+  "secondHand": 5,
+  "firstPlayerDrawsOnTurnOne": false,
+  "deckSize": 40,
+  "allyMax": 12,
+  "copyLimit": { "common": 4, "uncommon": 3, "rare": 2, "legendary": 1 },
+  "turnLimit": 120,
+  "maxTriggersPerAction": 120,
+  "maxChainDepth": 12
+}

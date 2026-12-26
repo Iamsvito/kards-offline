@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"an_hold","name":"沙漠守軍","nation":"anzac","type":"infantry","cost":3,"rarity":"uncommon","opCost":1,"attack":2,"defense":4,"keywords":{"entrench":1}},
+  {"set":"core","status":"TESTED","id":"an_maori","name":"毛利營","nation":"anzac","type":"infantry","cost":3,"rarity":"rare","opCost":1,"attack":2,"defense":3,"keywords":{"fury":1}},
+  {"set":"core","status":"TESTED","id":"an_sentinel","name":"哨兵巡航戰車","nation":"anzac","type":"tank","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":4,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"an_kitty","name":"小鷹式","nation":"anzac","type":"fighter","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"an_patrol","name":"叢林巡邏","nation":"anzac","type":"order","cost":2,"rarity":"common","target":{"side":"friendly","filter":{"types":["infantry"]}},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"BUFF","target":{"kind":"chosen"},"attack":1,"defense":1},{"action":"SET_KEYWORD","target":{"kind":"chosen"},"keyword":"smoke"}]}]}
+ ]
+}

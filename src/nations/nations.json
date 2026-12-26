@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "nations": [
+    { "id": "germany", "name": "德國", "mark": "德", "role": "main", "faction": "axis", "color": "#59615c", "motto": "重甲與閃擊，用坦克撕開前線。" },
+    { "id": "soviet", "name": "蘇聯", "mark": "蘇", "role": "main", "faction": "allies", "color": "#94403a", "motto": "守備步兵撐住，火砲清場。" },
+    { "id": "usa", "name": "美國", "mark": "美", "role": "main", "faction": "allies", "color": "#5d6b3a", "motto": "補給充足，單位接連不斷。" },
+    { "id": "britain", "name": "英國", "mark": "英", "role": "main", "faction": "allies", "color": "#38587a", "motto": "守備與反制，越打越硬。" },
+    { "id": "japan", "name": "日本", "mark": "日", "role": "main", "faction": "axis", "color": "#8a6a34", "motto": "低費突擊，搶下節奏。" },
+    { "id": "france", "name": "法國", "mark": "法", "role": "ally", "faction": "allies", "color": "#4a6a9c", "motto": "要塞與游擊。" },
+    { "id": "italy", "name": "義大利", "mark": "義", "role": "ally", "faction": "axis", "color": "#4d7a5c", "motto": "快速步兵與突擊砲。" },
+    { "id": "poland", "name": "波蘭", "mark": "波", "role": "ally", "faction": "allies", "color": "#a34d5e", "motto": "流亡部隊與地下軍。" },
+    { "id": "finland", "name": "芬蘭", "mark": "芬", "role": "ally", "faction": "axis", "color": "#5a8398", "motto": "雪地裡的煙幕與伏擊。" },
+    { "id": "anzac", "name": "紐澳軍團", "mark": "澳", "role": "ally", "faction": "allies", "color": "#a0692f", "motto": "掘壕固守，近身突擊。" }
+  ]
+}

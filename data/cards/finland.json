@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"fi_ski","name":"滑雪部隊","nation":"finland","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":3,"keywords":{"smoke":1}},
+  {"set":"core","status":"TESTED","id":"fi_dig","name":"掘壕兵","nation":"finland","type":"infantry","cost":1,"rarity":"common","opCost":1,"attack":1,"defense":3,"keywords":{"entrench":1}},
+  {"set":"core","status":"TESTED","id":"fi_hunter","name":"雪原獵手","nation":"finland","type":"infantry","cost":3,"rarity":"rare","opCost":1,"attack":3,"defense":3,"keywords":{"ambush":1},"effects":[{"trigger":"ON_ATTACK","actions":[{"action":"DAMAGE","target":{"kind":"eventTarget"},"amount":1}]}]},
+  {"set":"core","status":"TESTED","id":"fi_brew","name":"水牛式","nation":"finland","type":"fighter","cost":3,"rarity":"uncommon","opCost":1,"attack":2,"defense":4,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"fi_bottle","name":"燃燒瓶","nation":"finland","type":"order","cost":1,"rarity":"common","target":{"side":"enemy","filter":{"types":["tank"]}},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"DAMAGE","target":{"kind":"chosen"},"amount":2}]}]}
+ ]
+}

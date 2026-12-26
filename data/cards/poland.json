@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"pl_cav","name":"騎兵旅","nation":"poland","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":3,"defense":1,"keywords":{"blitz":1}},
+  {"set":"core","status":"TESTED","id":"pl_7tp","name":"7TP","nation":"poland","type":"tank","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{"entrench":1}},
+  {"set":"core","status":"TESTED","id":"pl_303","name":"流亡戰鬥機中隊","nation":"poland","type":"fighter","cost":4,"rarity":"rare","opCost":1,"attack":3,"defense":3,"keywords":{"fury":1}},
+  {"set":"core","status":"TESTED","id":"pl_home","name":"地下軍","nation":"poland","type":"infantry","cost":2,"rarity":"uncommon","opCost":1,"attack":1,"defense":2,"keywords":{"smoke":1},"effects":[{"trigger":"ON_TURN_END","actions":[{"action":"DAMAGE","target":{"kind":"random","side":"enemy","count":1},"amount":1}]}]},
+  {"set":"core","status":"TESTED","id":"pl_math","name":"密碼數學家","nation":"poland","type":"order","cost":2,"rarity":"uncommon","effects":[{"trigger":"ON_PLAY","actions":[{"action":"DRAW","count":1},{"action":"REDUCE_COST","amount":1,"scope":"all"}]}]}
+ ]
+}

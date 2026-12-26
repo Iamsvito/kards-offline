@@ -1,0 +1,8 @@
+import type { CardType, ImplementationStatus, Rarity } from './Card';
+export const TYPE_NAMES: Record<CardType, string> = {
+  infantry: '步兵', tank: '坦克', artillery: '火砲', fighter: '戰鬥機', bomber: '轟炸機', order: '指令', countermeasure: '反制',
+};
+export const RARITY_NAMES: Record<Rarity, string> = { common: '普通', uncommon: '精良', rare: '稀有', legendary: '傳奇' };
+export const STATUS_NAMES: Record<ImplementationStatus, string> = {
+  DATA_READY: '只有資料，效果未完成', EFFECT_IMPLEMENTED: '效果可執行', TESTED: '通過自動測試', VERIFIED: '人工確認過',
+};

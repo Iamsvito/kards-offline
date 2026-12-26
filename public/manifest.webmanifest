@@ -1,0 +1,1 @@
+{ "name": "紙上談兵：離線戰線", "short_name": "離線戰線", "lang": "zh-Hant", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#18231f", "theme_color": "#18231f", "icons": [{ "src": "./assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

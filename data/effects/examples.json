@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "note": "寫卡牌效果時可以照抄的範例。tests/effects/cards.test.ts 會檢查每一個都合法。",
+  "examples": [
+    { "text": "部署：對一個敵方單位造成 2 點傷害", "type": "infantry", "target": { "side": "enemy" }, "effects": [{ "trigger": "ON_DEPLOY", "actions": [{ "action": "DAMAGE", "target": { "kind": "chosen" }, "amount": 2 }] }] },
+    { "text": "在場時：其他友方坦克攻擊 +1", "type": "tank", "effects": [{ "trigger": "PASSIVE", "actions": [{ "action": "BUFF", "target": { "kind": "all", "side": "friendly", "filter": { "types": ["tank"], "excludeSelf": true } }, "attack": 1, "defense": 0 }] }] },
+    { "text": "回合結束時，如果你控制前線，抽 1 張牌（每回合一次）", "type": "infantry", "effects": [{ "trigger": "ON_TURN_END", "condition": { "type": "CONTROLS_FRONT" }, "oncePerTurn": true, "actions": [{ "action": "DRAW", "count": 1 }] }] },
+    { "text": "2 個回合後：對所有敵方單位造成 1 點傷害", "type": "order", "effects": [{ "trigger": "DELAYED", "delay": 2, "actions": [{ "action": "DAMAGE", "target": { "kind": "all", "side": "enemy" }, "amount": 1 }] }] },
+    { "text": "反制，敵方打出指令時：取消它，抽 1 張牌", "type": "countermeasure", "counter": { "on": "ORDER" }, "effects": [{ "trigger": "ON_COUNTER", "actions": [{ "action": "CANCEL" }, { "action": "DRAW", "count": 1 }] }] }
+  ]
+}

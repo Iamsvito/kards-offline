@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"it_bers","name":"狙擊兵團","nation":"italy","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":2,"keywords":{"blitz":1}},
+  {"set":"core","status":"TESTED","id":"it_m13","name":"M13/40","nation":"italy","type":"tank","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":4,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"it_semo","name":"突擊砲 75/18","nation":"italy","type":"artillery","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"it_folgore","name":"閃電式戰鬥機","nation":"italy","type":"fighter","cost":3,"rarity":"rare","opCost":1,"attack":3,"defense":3,"keywords":{"bond":1}},
+  {"set":"core","status":"TESTED","id":"it_supply","name":"沙漠補給線","nation":"italy","type":"order","cost":1,"rarity":"common","target":{"side":"friendly"},"effects":[{"trigger":"ON_PLAY","actions":[{"action":"HEAL","target":{"kind":"chosen"},"amount":3},{"action":"DRAW","count":1}]}]}
+ ]
+}

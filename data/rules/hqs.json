@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "hqs": [
+    { "id": "hq_de_1", "nation": "germany", "name": "柏林指揮部", "defense": 20, "openingCards": 0 },
+    { "id": "hq_de_2", "nation": "germany", "name": "森林指揮所", "defense": 17, "openingCards": 1 },
+    { "id": "hq_su_1", "nation": "soviet", "name": "莫斯科指揮部", "defense": 20, "openingCards": 0 },
+    { "id": "hq_su_2", "nation": "soviet", "name": "窩瓦河掩體", "defense": 17, "openingCards": 1 },
+    { "id": "hq_us_1", "nation": "usa", "name": "華盛頓指揮部", "defense": 20, "openingCards": 0 },
+    { "id": "hq_us_2", "nation": "usa", "name": "海外登陸司令部", "defense": 17, "openingCards": 1 },
+    { "id": "hq_uk_1", "nation": "britain", "name": "倫敦指揮部", "defense": 20, "openingCards": 0 },
+    { "id": "hq_uk_2", "nation": "britain", "name": "沿海作戰室", "defense": 17, "openingCards": 1 },
+    { "id": "hq_jp_1", "nation": "japan", "name": "東京指揮部", "defense": 20, "openingCards": 0 },
+    { "id": "hq_jp_2", "nation": "japan", "name": "環礁前進基地", "defense": 17, "openingCards": 1 }
+  ]
+}

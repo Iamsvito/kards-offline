@@ -1,0 +1,10 @@
+{
+ "schemaVersion": 1,
+ "cards": [
+  {"set":"core","status":"TESTED","id":"fr_fort","name":"要塞守軍","nation":"france","type":"infantry","cost":2,"rarity":"common","opCost":1,"attack":1,"defense":4,"keywords":{"guard":1}},
+  {"set":"core","status":"TESTED","id":"fr_b1","name":"B1 重戰車","nation":"france","type":"tank","cost":5,"rarity":"rare","opCost":2,"attack":3,"defense":6,"keywords":{"armor":1}},
+  {"set":"core","status":"TESTED","id":"fr_maquis","name":"馬基游擊隊","nation":"france","type":"infantry","cost":2,"rarity":"uncommon","opCost":1,"attack":2,"defense":2,"keywords":{},"effects":[{"trigger":"ON_DEATH","actions":[{"action":"DAMAGE","target":{"kind":"random","side":"enemy","count":1},"amount":2}]}]},
+  {"set":"core","status":"TESTED","id":"fr_d520","name":"D.520","nation":"france","type":"fighter","cost":3,"rarity":"uncommon","opCost":1,"attack":3,"defense":3,"keywords":{}},
+  {"set":"core","status":"TESTED","id":"fr_75","name":"75 野戰砲","nation":"france","type":"artillery","cost":2,"rarity":"common","opCost":1,"attack":2,"defense":2,"keywords":{}}
+ ]
+}
