@@ -1,6 +1,7 @@
 import { useApp } from '../../app/store';
 import type { Settings } from '../../storage/settings';
 import { Slider } from '../Workshop/fields';
+import { CardDatabasePanel } from './CardDatabasePanel';
 import { Choice, Screen } from './Screen';
 
 const TOGGLES: Array<{ key: 'sound' | 'music' | 'confirmEnd' | 'reduceMotion' | 'showHistory'; name: string; text: string }> = [
@@ -17,6 +18,7 @@ export function SettingsScreen() {
       {TOGGLES.map((t) => <label key={t.key} className="toggle"><input type="checkbox" checked={settings[t.key]} onChange={(e) => setSettings({ [t.key]: e.target.checked })} /><span><b>{t.name}</b><small>{t.text}</small></span></label>)}
       {([['musicVolume', '音樂音量'], ['soundVolume', '音效音量']] as const).map(([k, name]) => <Slider key={k} label={name} value={settings[k]} min={0} max={100} step={5} onChange={(v) => setSettings({ [k]: v })} />)}
       <Choice<Settings['aiSpeed']> label="電腦出手速度" value={settings.aiSpeed} onChange={(aiSpeed) => setSettings({ aiSpeed })} options={[{ id: 'slow', name: '慢' }, { id: 'normal', name: '普通' }, { id: 'fast', name: '快' }]} />
+      <CardDatabasePanel />
     </Screen>
   );
 }

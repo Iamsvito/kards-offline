@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useBattle } from '../../app/battleStore';
 import { go } from '../../app/router';
+import { useCardDb } from '../../app/cardDbStore';
 import { getSaves, useApp } from '../../app/store';
 import { MODE_NAMES, type MatchRecord, type Restored } from '../../storage/SaveManager';
 
 export function MainMenu() {
-  const { persistent, say } = useApp();
+  const { persistent, say } = useApp(), update = useCardDb((s) => s.available);
   const [saved, setSaved] = useState<{ record: MatchRecord; restored: Restored } | null>(null);
   useEffect(() => { let live = true; void getSaves().loadCurrent().then((r) => { if (live) setSaved(r); }).catch(() => undefined); return () => { live = false; }; }, []);
   const resume = (): void => {
@@ -36,6 +37,7 @@ export function MainMenu() {
           <button type="button" onClick={() => go('collection')}>卡牌圖鑑與匯入</button>
           <button type="button" onClick={() => go('replays')}>對戰紀錄</button>
           <div className="row"><button type="button" className="quiet" onClick={() => go('rules')}>規則</button><button type="button" className="quiet" onClick={() => go('settings')}>設定</button></div>
+          {update !== null && <button type="button" className="quiet" onClick={() => go('settings')}>有新的卡牌資料<small>到設定的「卡牌資料庫」同步</small></button>}
         </nav>
         {!persistent && <p className="warn">這個瀏覽器視窗不能存檔，關掉後牌組和對局會消失。</p>}
       </div>

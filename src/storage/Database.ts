@@ -1,7 +1,7 @@
 /** IndexedDB 的薄包裝。所有資料表和升級步驟都在這個檔案。 */
 export const DB_NAME = 'paper-generals-offline';
-export const DB_VERSION = 3;
-export const STORES = ['decks', 'cards', 'matches', 'replays', 'library'] as const;
+export const DB_VERSION = 4;
+export const STORES = ['decks', 'cards', 'matches', 'replays', 'library', 'carddb'] as const;
 export type StoreName = (typeof STORES)[number];
 
 /** 每個版本的升級步驟，只能往後加，不能改舊的 */
@@ -9,6 +9,7 @@ const MIGRATIONS: Record<number, (db: IDBDatabase) => void> = {
   1: (db) => { for (const s of ['decks', 'cards', 'matches'] as const) db.createObjectStore(s, { keyPath: 'id' }); },
   2: (db) => { db.createObjectStore('replays', { keyPath: 'id' }); },
   3: (db) => { db.createObjectStore('library', { keyPath: 'id' }); },
+  4: (db) => { db.createObjectStore('carddb', { keyPath: 'id' }); },
 };
 const wrap = <T>(r: IDBRequest<T>): Promise<T> => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error ?? new Error('IndexedDB 錯誤')); });
 

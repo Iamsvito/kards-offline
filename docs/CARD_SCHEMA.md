@@ -24,6 +24,8 @@
 
 `{ "format": "paper-generals-pack", "version": 1, "schemaVersion": 1, "cards": [...], "items": [...] }`。`items` 是作品庫的內容，聲音檔用 base64。逐件檢查，壞的那件不收，其他照收。格式見 `src/media/types.ts`。
 
+同步資料庫（`data/cards/cards.json`）用另一種格式，見 [CARD_SYNC.md](CARD_SYNC.md)。
+
 ## 實作狀態
 
 - `DATA_READY`：只有資料，效果沒做完。不能放進牌組。

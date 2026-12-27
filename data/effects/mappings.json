@@ -1,0 +1,5 @@
+{
+ "schemaVersion": 1,
+ "note": "同步來的卡的效果對應，人工維護。同步程式只讀不改。鍵是來源的卡牌代號，寫法見 docs/CARD_SYNC.md。",
+ "mappings": {}
+}

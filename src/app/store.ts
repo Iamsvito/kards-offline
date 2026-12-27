@@ -9,9 +9,12 @@ import { SaveManager } from '../storage/SaveManager';
 import { loadSettings, saveSettings, type Settings } from '../storage/settings';
 import { buildPack, isPack, readPack } from '../media/pack';
 import { THEME_ID, type Theme } from '../media/types';
+import { useCardDb } from './cardDbStore';
 import { useLibrary } from './libraryStore';
 
 export const coreDb = loadBuiltinCards();
+/** 內建卡、同步來的卡、自製卡疊在一起；同代號時後面的為準 */
+const merged = (custom: CardDef[]): CardDatabase => coreDb.with(useCardDb.getState().cards).with(custom);
 let saves: SaveManager | null = null;
 export const getSaves = (): SaveManager => { if (!saves) throw new Error('存檔還沒準備好'); return saves; };
 
@@ -42,8 +45,8 @@ export const useApp = create<AppState>((set, get) => ({
   async init() {
     const store = await openStore();
     saves = new SaveManager(store, coreDb);
-    const [customCards, userDecks] = await Promise.all([saves.listCards(), saves.listDecks(), useLibrary.getState().load(store)]);
-    set({ ready: true, persistent: store.persistent, customCards, userDecks, db: coreDb.with(customCards) });
+    const [customCards, userDecks] = await Promise.all([saves.listCards(), saves.listDecks(), useLibrary.getState().load(store), useCardDb.getState().load(store, coreDb)]);
+    set({ ready: true, persistent: store.persistent, customCards, userDecks, db: merged(customCards) });
   },
   say(text) { const id = ++toastId; set({ toast: { id, text } }); setTimeout(() => { if (get().toast?.id === id) set({ toast: null }); }, 2600); },
   setSettings(s) { const settings = { ...get().settings, ...s }; saveSettings(settings); set({ settings }); },
@@ -55,7 +58,7 @@ export const useApp = create<AppState>((set, get) => ({
   async saveCard(c) {
     await getSaves().saveCards([c]);
     const customCards = [...get().customCards.filter((x) => x.id !== c.id), c];
-    set({ customCards, db: coreDb.with(customCards) });
+    set({ customCards, db: merged(customCards) });
   },
   async importPack(text) {
     let raw: unknown;
@@ -79,14 +82,15 @@ export const useApp = create<AppState>((set, get) => ({
   async deleteCard(id) {
     await getSaves().deleteCard(id);
     const customCards = get().customCards.filter((c) => c.id !== id);
-    set({ customCards, db: coreDb.with(customCards) });
+    set({ customCards, db: merged(customCards) });
   },
 }));
 async function addCards(cards: CardDef[]): Promise<void> {
   if (!cards.length) return;
   await getSaves().saveCards(cards);
   const ids = new Set(cards.map((c) => c.id)), customCards = [...useApp.getState().customCards.filter((c) => !ids.has(c.id)), ...cards];
-  useApp.setState({ customCards, db: coreDb.with(customCards) });
+  useApp.setState({ customCards, db: merged(customCards) });
 }
+useCardDb.subscribe((now, was) => { if (now.cards !== was.cards) useApp.setState((s) => ({ db: merged(s.customCards) })); });
 export const allDecks = (user: Deck[]): Deck[] => [...user, ...PRESET_DECKS];
 export const isPreset = (id: string): boolean => PRESET_DECKS.some((d) => d.id === id);

@@ -127,13 +127,14 @@ export function validateCard(raw: unknown, db: CardDatabase | null = null): stri
   if (k.need(Array.isArray(effects) && effects.length <= 8, '效果要是清單，最多 8 個')) (effects as unknown[]).forEach((e, i) => checkEffect(k, e, i, raw, db));
   if (raw.pendingText !== undefined) k.need(raw.status === 'DATA_READY', '效果未完成的卡，狀態必須是 DATA_READY');
   else if (!isUnitType(type)) k.need(Array.isArray(effects) && effects.length > 0, '指令和反制一定要有效果');
-  if (type === 'countermeasure') {
+  // 效果還沒做的反制，連對付什麼都還不知道，不能要求它寫
+  if (type === 'countermeasure' && !(raw.pendingText !== undefined && raw.counter === undefined)) {
     const c = raw.counter;
     if (k.need(isObj(c) && inList(['ATTACK', 'ORDER', 'DEPLOY', 'MOVE'], c.on), '反制要寫對付哪種行動') && isObj(c)) {
       k.unknownKeys(c, ['on', 'sourceTypes', 'againstHq'], '反制條件');
       if (c.sourceTypes !== undefined) k.need(Array.isArray(c.sourceTypes) && c.sourceTypes.every((t) => inList(UNIT_TYPES, t)), '反制的兵種條件不對');
     }
-  } else k.need(raw.counter === undefined, '只有反制卡能有 counter');
+  } else if (type !== 'countermeasure') k.need(raw.counter === undefined, '只有反制卡能有 counter');
   if (raw.art !== undefined) k.need(typeof raw.art === 'string' && (isImage(raw.art) || /^assets\/cards\/[\w.-]+$/.test(raw.art)), '圖片只能是內嵌圖片，或 assets/cards 裡的檔案');
   if (raw.look !== undefined && k.need(isObj(raw.look), '外觀設定不對') && isObj(raw.look)) {
     const l = raw.look, slots = ['enter', 'attack', 'death'];

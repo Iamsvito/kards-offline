@@ -1,0 +1,19 @@
+{
+ "schemaVersion": 1,
+ "version": 0,
+ "hash": "07kcm6x0oggbed",
+ "syncedAt": null,
+ "source": {
+  "id": "none",
+  "name": "還沒有同步過"
+ },
+ "counts": {
+  "total": 0,
+  "active": 0,
+  "reserve": 0,
+  "derived": 0
+ },
+ "added": 0,
+ "modified": 0,
+ "removed": 0
+}

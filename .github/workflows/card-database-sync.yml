@@ -1,0 +1,54 @@
+# 每天從卡牌來源更新 data/cards 的同步資料庫。有變動而且測試通過才提交，再發佈網頁版。
+name: Card database sync
+on:
+  schedule:
+    - cron: '17 19 * * *' # 台北時間每天 03:17
+  push:
+    branches: [main]
+    paths: ['catalog/**', 'data/sync/**']
+  workflow_dispatch:
+    inputs:
+      allow_large_removal:
+        description: 允許一次移除一半以上的卡
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: write # 只用來啟動 Deploy
+concurrency:
+  group: card-database-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 抓資料、檢查、比對
+        id: sync
+        env:
+          ALLOW: ${{ inputs.allow_large_removal && '--allow-large-removal' || '' }}
+        run: node scripts/sync-cards.mjs $ALLOW
+      - name: 測試
+        if: steps.sync.outputs.changed == 'true'
+        run: npm run typecheck && npm test
+      - name: 提交並發佈
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.sync.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/cards
+          git commit -m "卡牌資料庫更新到第 $VERSION 版"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # 機器人的提交不會自動觸發其他流程，所以自己啟動發佈
+          gh workflow run deploy.yml --ref main

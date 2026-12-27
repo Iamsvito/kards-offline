@@ -48,6 +48,11 @@
 
 目前的網址：<https://iamsvito.github.io/kards-offline/>（2026-12-27 第一次發佈）。
 
+## 新增卡牌到遊戲
+
+- 每台裝置都要有：用 `tools/上傳卡牌到GitHub.bat` 把工坊匯出的檔案送上 GitHub，說明在 [catalog/](catalog/README.md)。
+- 只用一場：在對戰設定畫面按「從電腦上傳卡牌」。
+
 ## 常改的地方
 
 - 卡牌：`data/cards/*.json`，格式見 [CARD_SCHEMA.md](docs/CARD_SCHEMA.md)，效果範例在 `data/effects/examples.json`
@@ -60,4 +65,4 @@
 
 ## 文件
 
-[架構](docs/ARCHITECTURE.md)・[規則](docs/GAME_RULES.md)・[卡牌格式](docs/CARD_SCHEMA.md)・[效果系統](docs/EFFECT_SYSTEM.md)・[電腦對手](docs/AI_DESIGN.md)・[測試](docs/TESTING.md)・[需求清單](docs/REQUIREMENTS.md)・[進度](docs/PROGRESS.md)
+[架構](docs/ARCHITECTURE.md)・[規則](docs/GAME_RULES.md)・[卡牌格式](docs/CARD_SCHEMA.md)・[效果系統](docs/EFFECT_SYSTEM.md)・[卡牌同步](docs/CARD_SYNC.md)・[電腦對手](docs/AI_DESIGN.md)・[測試](docs/TESTING.md)・[需求清單](docs/REQUIREMENTS.md)・[進度](docs/PROGRESS.md)

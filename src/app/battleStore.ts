@@ -1,12 +1,15 @@
 import { create } from 'zustand';
 import { AIController } from '../ai/AIController';
+import type { CardDatabase } from '../cards/CardDatabase';
 import type { GameEvent } from '../engine/EventBus';
 import { GameEngine, type MatchConfig } from '../engine/GameEngine';
 import type { GameAction, GameState, PlayerId } from '../engine/GameState';
 import type { MatchMeta, Restored } from '../storage/SaveManager';
+import type { LibraryItem } from '../media/types';
+import { useLibrary } from './libraryStore';
 import { useOnline } from './onlineStore';
 import { go } from './router';
-import { coreDb, getSaves, useApp } from './store';
+import { getSaves, useApp } from './store';
 
 interface BattleState {
   engine: GameEngine | null;
@@ -15,7 +18,8 @@ interface BattleState {
   state: GameState | null;
   /** 最近一次行動的事件，給動畫用 */
   last: { id: number; action: GameAction; events: GameEvent[]; before: GameState } | null;
-  start(config: MatchConfig, meta: MatchMeta): void;
+  /** own：只有這場用得到的卡和作品，不會寫進資料庫 */
+  start(config: MatchConfig, meta: MatchMeta, own?: { db: CardDatabase; items: LibraryItem[] }): void;
   resume(r: Restored, meta: MatchMeta): void;
   /** 送出行動；不合法就回傳原因並提示 */
   act(a: GameAction): boolean;
@@ -47,7 +51,7 @@ export const useBattle = create<BattleState>((set, get) => {
   const open = (engine: GameEngine, meta: MatchMeta): void => { set({ engine, meta, state: engine.state, last: null }); go('battle'); schedule(); };
   return {
     engine: null, meta: null, state: null, last: null,
-    start(config, meta) { useOnline.getState().pause(); open(new GameEngine(config, coreDb.with(useApp.getState().customCards)), meta); },
+    start(config, meta, own) { useOnline.getState().pause(); useLibrary.getState().borrow(own?.items ?? []); open(new GameEngine(config, own?.db ?? useApp.getState().db), meta); },
     resume(r, meta) { useOnline.getState().pause(); open(r.engine, meta); },
     act(a) {
       const { engine, meta } = get();

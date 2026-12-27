@@ -8,9 +8,9 @@ import { allKeywords } from '../engine/keywords';
 import { nations } from '../nations/NationRegistry';
 
 export const CARD_SCHEMA_VERSION = 1;
-const files = import.meta.glob<CardFile>('../../data/cards/*.json', { eager: true, import: 'default' });
+const files = import.meta.glob<CardFile>(['../../data/cards/*.json', '!../../data/cards/{cards,metadata,sync-history}.json'], { eager: true, import: 'default' });
 
-/** 內建卡牌。資料有錯就直接停下來，不讓壞資料進到遊戲。 */
+/** 內建卡牌，手寫的 <國家>.json。同步來的卡在 cards.json，由 sync/ 處理。資料有錯就直接停下來，不讓壞資料進到遊戲。 */
 export function loadBuiltinCards(): CardDatabase {
   const db = new CardDatabase(Object.keys(files).sort().flatMap((k) => (files[k] as CardFile).cards.map((c) => { const flavor = (history as Record<string, string>)[c.id]; return flavor ? { ...c, flavor } : c; })));
   const bad = db.all().flatMap((c) => validateCard(c, db).map((e) => `${c.id}：${e}`));
