@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { CardDef } from '../cards/Card';
 import { BUILTIN_FX, BUILTIN_MUSIC, BUILTIN_SOUNDS, BUILTIN_STYLES } from '../media/builtin';
 import { preload } from '../media/particles';
-import { emptyTheme, THEME_ID, type CardStyle, type ItemOf, type ItemType, type LibraryItem, type Theme } from '../media/types';
+import { emptyTheme, openTheme, THEME_ID, type CardStyle, type ItemOf, type ItemType, type LibraryItem, type Theme } from '../media/types';
 import { whyBadItem } from '../media/validate';
 import type { Store } from '../storage/Database';
 
@@ -36,7 +36,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     store = s;
     const all = (await s.all<LibraryItem>('library')).filter((i) => whyBadItem(i) === null), t = all.find((i) => i.type === 'theme');
     for (const i of all) if (i.type === 'fx') preload(i.fx);
-    set({ items: all.filter((i) => i.type !== 'theme').sort((a, b) => b.updatedAt - a.updatedAt), ...(t?.type === 'theme' ? { theme: t.theme } : {}) });
+    set({ items: all.filter((i) => i.type !== 'theme').sort((a, b) => b.updatedAt - a.updatedAt), ...(t?.type === 'theme' ? { theme: openTheme(t.theme) } : {}) });
   },
   save(i) { return get().saveMany([i]); },
   async saveMany(l) {

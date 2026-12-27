@@ -5,6 +5,7 @@ import { go } from '../../app/router';
 import { useApp } from '../../app/store';
 import type { GameState, PlayerId } from '../../engine/GameState';
 import { CardView } from '../Card/CardView';
+import { NowPlaying } from '../GameMenu/NowPlaying';
 import { Board } from './Board';
 import type { CardDatabase } from '../../cards/CardDatabase';
 
@@ -37,6 +38,7 @@ export function Battlefield() {
             <h2>暫停</h2>
             <button type="button" className="primary" onClick={() => setMenu(false)}>繼續</button>
             <button type="button" onClick={() => { useBattle.getState().leave(); if (online) net.pause(); go('menu'); }}>{online ? '先離開，等等再回來' : '存檔並離開'}</button>
+            <NowPlaying slot="battle" />
             {human && <button type="button" className="danger" onClick={() => { setMenu(false); act({ type: 'CONCEDE', player: viewer }); }}>投降</button>}
           </div>
         </div>

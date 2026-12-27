@@ -7,6 +7,7 @@
 - `tests/effects/effectForm.test.ts`：製卡表單每種卡、時機、動作、目標的組合都合法
 - `tests/storage/media.test.ts`、`workshop.test.ts`：作品檢查、作品包、音效和特效的挑選、隨機作品
 - `tests/e2e/workshop.spec.ts`：畫卡到開打、草稿、整包匯出再匯入
+- `tests/e2e/theme.spec.ts`：背景圖片在每個畫面、播放清單自動換歌、壞檔案
 - `tests/sync`、`tests/storage/carddb.test.ts`、`tests/e2e/carddb.spec.ts`：分頁、重試、壞資料、重複、差異、還原、升級、效果對應、斷網
 - `tests/engine/newcards.test.ts`：增援系列每國 20 張、剪影不重複、全部新卡組成的牌組亂打 100 場
 - `tests/deck`：牌組限制、編輯、代碼、搜尋

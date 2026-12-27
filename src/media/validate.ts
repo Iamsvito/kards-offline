@@ -1,6 +1,6 @@
 import {
-  BASS_ROWS, CUES, DRUM_ROWS, EDGES, FONTS, FX_SLOTS, LAYOUTS, LEAD_ROWS, MAX_BARS, MAX_IMAGE_CHARS, MAX_MUSIC_BYTES, MAX_SOUND_BYTES,
-  MUSIC_SLOTS, NONE, PATTERNS, SCALES, SHAPES, STEPS_PER_BAR, THEME_ID, TRAVELS, WAVES,
+  BASS_ROWS, CUES, DRUM_ROWS, EDGES, FONTS, FX_SLOTS, LAYOUTS, LEAD_ROWS, MAX_BARS, MAX_IMAGE_CHARS, MAX_MUSIC_BYTES, MAX_PLAYLIST, MAX_SOUND_BYTES,
+  MUSIC_SLOTS, NONE, PATTERNS, SCALES, SCREENS, SHAPES, STEPS_PER_BAR, THEME_ID, TRAVELS, WAVES,
   type LibraryItem,
 } from './types';
 
@@ -57,9 +57,16 @@ function badStyle(s: unknown): string | null {
     && [s.paper, s.ink, s.cost, s.line].every(isColor);
   return ok ? null : '卡面樣式的設定不對';
 }
+function badImage(p: unknown): string | null {
+  const ok = isObj(p) && only(p, ['src', 'x', 'y', 'dim', 'bright']) && isImage(p.src) && num(p.x, 0, 100) && num(p.y, 0, 100) && num(p.dim, 0, 0.9) && num(p.bright, 0, 1);
+  return ok ? null : '背景圖片太大或格式不對';
+}
+const isPlaylist = (p: unknown): boolean => isObj(p) && only(p, ['ids', 'shuffle']) && typeof p.shuffle === 'boolean' && Array.isArray(p.ids) && p.ids.length >= 1 && p.ids.length <= MAX_PLAYLIST && p.ids.every(isMediaId) && new Set(p.ids).size === p.ids.length;
 function badTheme(t: unknown): string | null {
-  if (!isObj(t) || !only(t, ['music', 'sounds', 'fx', 'style', 'board'])) return '主題格式不對';
-  if (!refs(t.music, MUSIC_SLOTS) || !refs(t.sounds, CUES) || !refs(t.fx, FX_SLOTS) || !(t.style === null || isMediaId(t.style))) return '主題裡的引用不對';
+  if (!isObj(t) || !only(t, ['music', 'sounds', 'fx', 'style', 'board', 'screens'])) return '主題格式不對';
+  if (!isObj(t.music) || !only(t.music, MUSIC_SLOTS) || !Object.values(t.music).every((v) => isMediaRef(v) || isPlaylist(v))) return '主題裡的音樂不對';
+  if (t.screens !== undefined && !refs(t.screens, SCREENS)) return '主題裡的背景圖片不對';
+  if ( !refs(t.sounds, CUES) || !refs(t.fx, FX_SLOTS) || !(t.style === null || isMediaId(t.style))) return '主題裡的引用不對';
   const b = t.board;
   return b === null || (isObj(b) && only(b, ['table', 'map', 'line', 'image']) && [b.table, b.map, b.line].every(isColor) && (b.image === null || isImage(b.image))) ? null : '戰場外觀的設定不對';
 }
@@ -71,7 +78,7 @@ export function whyBadItem(raw: unknown): string | null {
   if (typeof raw.name !== 'string' || raw.name.trim().length === 0 || raw.name.length > 24) return '名稱要有 1 到 24 個字';
   if (!num(raw.updatedAt, 0, 1e15)) return '時間不對';
   const body = raw.type as string;
-  if (!oneOf(['sound', 'music', 'fx', 'style', 'theme'], body) || !only(raw, ['id', 'type', 'name', 'updatedAt', body])) return '作品種類不認得，或有多餘的欄位';
+  if (!oneOf(['sound', 'music', 'fx', 'style', 'image', 'theme'], body) || !only(raw, ['id', 'type', 'name', 'updatedAt', body])) return '作品種類不認得，或有多餘的欄位';
   if ((raw.id === THEME_ID) !== (body === 'theme')) return '代號和種類不符';
-  return { sound: badSound, music: badMusic, fx: badFx, style: badStyle, theme: badTheme }[body as LibraryItem['type']](raw[body]);
+  return { sound: badSound, music: badMusic, fx: badFx, style: badStyle, image: badImage, theme: badTheme }[body as LibraryItem['type']](raw[body]);
 }

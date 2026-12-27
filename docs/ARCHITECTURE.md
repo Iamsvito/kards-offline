@@ -38,9 +38,12 @@ components/（React 畫面） → app/（Zustand 狀態、路由） → engine/�
 | `effects/Countermeasures.ts` | 反制的比對和翻開 |
 | `cards/describe.ts` | 從效果資料產生卡面文字 |
 | `cards/effectForm.ts` | 製卡表單的規則：每個時機能選什麼、合法的預設值、參考費用 |
-| `media/types.ts`、`validate.ts` | 作品（聲音、音樂、特效、樣式、主題）的格式和檢查 |
+| `media/types.ts`、`validate.ts` | 作品（聲音、音樂、特效、樣式、背景圖片、主題）的格式和檢查 |
 | `media/cues.ts` | 引擎事件換成要播的音效和特效，純函式 |
 | `media/audio.ts`、`synth.ts`、`particles.ts` | 播放聲音、合成、粒子特效 |
+| `media/playlist.ts` | 播放清單的順序和隨機，純資料 |
+| `app/image.ts` | 上傳的圖片縮小、壓縮、量亮度 |
+| `components/Backdrop/*` | 各畫面的背景圖片；選哪張由 `app/media.ts` 的 `pictureFor` 決定 |
 | `media/pack.ts` | 作品包的匯出和匯入 |
 | `components/Workshop/*` | 卡牌工坊的畫面 |
 | `storage/SaveManager.ts` | 對局、重播、牌組、匯入卡 |
@@ -76,6 +79,7 @@ components/（React 畫面） → app/（Zustand 狀態、路由） → engine/�
 - **用 `#` 路由**，不需要伺服器設定，GitHub Pages 和直接開檔案都能用。
 - **離線**：網站版在建置時產生 `sw.js`，第一次開啟就快取全部檔案；單檔版把程式和樣式都放進一個 HTML。
 - **外觀和規則分開**。卡牌的 `look` 只指到作品庫的代號，規則引擎不讀；作品被刪掉就用內建預設，對局不受影響。
+- **主題只加欄位，不改舊的**。背景圖片（`screens`）是 1.9.0 加的，舊主題讀進來時由 `openTheme` 補上；音樂可以是一個代號或一張清單。舊版遊戲讀不懂新主題，但卡牌和其他作品照樣能匯入。
 - **匯入的作品不能帶程式**。只收數值、固定選項、`#rrggbb` 顏色、點陣圖和聲音檔，SVG 和網址都不收。
 - **沒有額外套件**：IndexedDB、路由、拖曳、音效都是自己寫的薄包裝。執行時只有 React 和 Zustand。
 

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { newItemId, useLibrary } from '../../app/libraryStore';
 import { onStep, setLiveEdit, setMusic } from '../../media/audio';
 import { BUILTIN_MUSIC } from '../../media/builtin';
-import { BASS_ROWS, DRUM_ROWS, LEAD_ROWS, MAX_BARS, MAX_MUSIC_BYTES, STEPS_PER_BAR, type Music, type MusicItem, type ScaleId, type Song } from '../../media/types';
+import { BASS_ROWS, DRUM_ROWS, LEAD_ROWS, MAX_BARS, STEPS_PER_BAR, type Music, type MusicItem, type ScaleId, type Song } from '../../media/types';
 import { errorText, SaveBar, Select, Slider } from './fields';
-import { readAudio } from './SoundEditor';
+import { nameOf, readMusic } from './upload';
 
 const SCALE_NAMES: ReadonlyArray<readonly [ScaleId, string]> = [['major', '開心'], ['minor', '難過、緊張'], ['march', '行軍'], ['penta', '東方風']];
 const LEAD_WAVES: ReadonlyArray<readonly [Song['leadWave'], string]> = [['triangle', '笛子'], ['sine', '哨子'], ['square', '電玩'], ['sawtooth', '銅管']];
@@ -40,7 +40,7 @@ export function MusicEditor({ item, onDone }: { item: MusicItem | null; onDone(i
   useEffect(() => { setMusic(playing ? music : null); }, [playing, music]);
   const upload = async (f: File): Promise<void> => {
     setError(null);
-    try { const r = await readAudio(f, MAX_MUSIC_BYTES); setTune({ kind: 'file', mime: r.mime, data: r.data, vol: 1 }); if (!name) setName(f.name.replace(/\.\w+$/, '').slice(0, 24)); setPlaying(true); } catch (e) { setError(errorText(e)); }
+    try { const r = await readMusic(f); setTune({ kind: 'file', mime: r.mime, data: r.data, vol: 1 }); if (!name) setName(nameOf(f)); setPlaying(true); } catch (e) { setError(errorText(e)); }
   };
   const done = async (): Promise<void> => {
     const id = item?.id ?? newItemId();

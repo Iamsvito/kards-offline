@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { validateCard } from '../../src/cards/CardValidator';
 import { BUILTIN_FX, BUILTIN_MUSIC, BUILTIN_SOUNDS, BUILTIN_STYLES, DEFAULT_FX, DEFAULT_MUSIC, DEFAULT_SOUNDS } from '../../src/media/builtin';
 import { fxFor, soundsFor } from '../../src/media/cues';
-import { buildPack, readPack, type Pack } from '../../src/media/pack';
+import { buildPack, readPack, themeRefs, type Pack } from '../../src/media/pack';
+import { playlistOf, songIds, TrackOrder } from '../../src/media/playlist';
 import { ParticleField } from '../../src/media/particles';
-import { contrast, darken } from '../../src/media/style';
+import { pictureFor } from '../../src/app/media';
+import { useLibrary } from '../../src/app/libraryStore';
+import { contrast, darken, dimFor, pictureContrast } from '../../src/media/style';
 import { degreeToMidi } from '../../src/media/synth';
-import { emptyTheme, THEME_ID, type LibraryItem } from '../../src/media/types';
+import { emptyTheme, THEME_ID, type ImageItem, type LibraryItem, type Theme } from '../../src/media/types';
 import { whyBadItem } from '../../src/media/validate';
 import { openStore } from '../../src/storage/Database';
 import { core, lcg, mk } from '../helpers';
@@ -15,6 +18,7 @@ import { core, lcg, mk } from '../helpers';
 const builtin = [...BUILTIN_SOUNDS, ...BUILTIN_MUSIC, ...BUILTIN_FX, ...BUILTIN_STYLES];
 const own = <T extends LibraryItem>(i: T, id = `u_${i.id.slice(2)}`): T => ({ ...i, id });
 const wav: LibraryItem = { id: 'u_boom', type: 'sound', name: '砰', updatedAt: 1, sound: { kind: 'sample', mime: 'audio/webm', data: new Uint8Array([1, 2, 250, 0, 9]).buffer, vol: 1, start: 0, end: 0, rate: 1 } };
+const pic: ImageItem = { id: 'u_sky', type: 'image', name: '天空', updatedAt: 1, image: { src: 'data:image/png;base64,AAAA', x: 50, y: 20, dim: 0.4, bright: 0.8 } };
 const card = mk('w_a', { name: '我的坦克', look: { style: 'u_crayon', sounds: { enter: 'u_boom', death: 'none' }, fx: { attack: 'u_fx_hearts' } } });
 
 describe('作品庫', () => {
@@ -33,6 +37,9 @@ describe('作品庫', () => {
       { ...wav, sound: { ...(wav as { sound: object }).sound, mime: 'text/html' } }, { ...wav, sound: { ...(wav as { sound: object }).sound, data: 'abc' } },
       { ...own(BUILTIN_MUSIC[0]!), music: { ...BUILTIN_MUSIC[0]!.music, bpm: 0 } }, { ...own(BUILTIN_MUSIC[0]!), music: { ...BUILTIN_MUSIC[0]!.music, lead: [1] } },
       { id: THEME_ID, type: 'theme', name: 'x', updatedAt: 0, theme: { ...emptyTheme(), sounds: { hit: '../x' } } }, { id: 'u_x', type: 'theme', name: 'x', updatedAt: 0, theme: emptyTheme() },
+      { ...pic, image: { ...pic.image, src: 'https://example.com/a.png' } }, { ...pic, image: { ...pic.image, src: 'data:image/svg+xml;base64,AAAA' } }, { ...pic, image: { ...pic.image, dim: 1 } }, { ...pic, image: { ...pic.image, css: 'x' } },
+      ...[{ screens: { menu: 'url(x)' } }, { screens: { nowhere: 'u_a' } }, { music: { menu: { ids: [], shuffle: false } } }, { music: { menu: { ids: ['u_a', 'u_a'], shuffle: false } } }, { music: { menu: { ids: ['none'], shuffle: false } } }, { music: { menu: { ids: ['u_a'] } } }]
+        .map((t) => ({ id: THEME_ID, type: 'theme', name: 'x', updatedAt: 0, theme: { ...emptyTheme(), ...t } })),
     ];
     bad.forEach((b, i) => expect(whyBadItem(b), `第 ${i} 筆`).not.toBeNull());
   });
@@ -64,6 +71,49 @@ describe('作品包', () => {
     const r = readPack(JSON.parse(JSON.stringify(p)) as Pack, core);
     expect(r.items).toHaveLength(4); expect(r.theme).toEqual(theme); expect(r.cards).toHaveLength(1); expect(r.errors).toHaveLength(3);
     expect(readPack({ ...p, version: 9 }, core).errors[0]).toContain('版本');
+  });
+});
+describe('背景圖片和主題', () => {
+  const old = { music: { battle: 'u_camp' }, sounds: {}, fx: {}, style: null, board: null };
+  it('1.8.0 存的主題讀得進來，原本的設定都在', async () => {
+    const s = await openStore('old-theme'); await s.put('library', { id: THEME_ID, type: 'theme', name: '我的主題', updatedAt: 1, theme: old } as { id: string });
+    await useLibrary.getState().load(s); expect(useLibrary.getState().theme).toEqual({ ...old, screens: {} });
+    const p = { ...buildPack('舊', [], [], true), items: [{ id: THEME_ID, type: 'theme', name: '我的主題', updatedAt: 1, theme: old }] };
+    expect(readPack(p, core)).toMatchObject({ errors: [], theme: { ...old, screens: {} } });
+  });
+  it('播放清單和背景圖片跟著整包匯出再匯入', () => {
+    const theme: Theme = { ...emptyTheme(), music: { menu: { ids: ['u_camp', 'b_camp'], shuffle: true } }, screens: { all: 'u_sky', battle: 'none' } };
+    const r = readPack(JSON.parse(JSON.stringify(buildPack('全部', [], [pic, { id: THEME_ID, type: 'theme', name: '我的主題', updatedAt: 1, theme }], true))) as Pack, core);
+    expect(r.errors).toEqual([]); expect(r.items).toEqual([pic]); expect(r.theme).toEqual(theme);
+    expect(themeRefs(theme).sort()).toEqual(['b_camp', 'u_camp', 'u_sky']);
+  });
+  it('每個畫面先用自己的圖，沒有就用「所有畫面」的；可以單獨不要；圖被刪掉不會壞', () => {
+    const other = { ...pic.image, x: 0 }, find = (id: string) => ({ u_sky: pic.image, u_other: other })[id], t: Theme = { ...emptyTheme(), screens: { all: 'u_sky', menu: 'u_other', battle: 'none', results: 'u_deleted' } };
+    expect(pictureFor('menu', t, find)).toBe(other); expect(pictureFor('settings', t, find)).toBe(pic.image); expect(pictureFor('collection', t, find)).toBe(pic.image);
+    expect(pictureFor('battle', t, find)).toBeNull(); expect(pictureFor('replay', t, find)).toBeNull(); expect(pictureFor('results', t, find)).toBe(pic.image);
+    expect(pictureFor('menu', emptyTheme(), find)).toBeNull();
+  });
+  it('再亮的圖，自動調暗後字都看得清楚；暗的圖不會多壓', () => {
+    for (let b = 0; b <= 1; b += 0.05) expect(pictureContrast({ bright: b, dim: dimFor(b) }), String(b)).toBeGreaterThanOrEqual(4.5);
+    expect(dimFor(0.1)).toBe(0.2);
+  });
+});
+describe('播放清單的順序', () => {
+  it('照順序播，播完從頭；可以從指定的那首開始', () => {
+    const o = new TrackOrder(['a', 'b', 'c'], false); expect([o.now, o.next(), o.next(), o.next()]).toEqual(['a', 'b', 'c', 'a']);
+    const m = new TrackOrder(['a', 'b', 'c'], false, 1); expect([m.now, m.next(), m.next()]).toEqual(['b', 'c', 'a']);
+  });
+  it('隨機時每一輪每首一次，換輪也不會連播同一首', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const o = new TrackOrder(['a', 'b', 'c', 'd'], true, seed % 2 ? 2 : undefined, lcg(seed)), all = [o.now]; for (let i = 0; i < 39; i++) all.push(o.next());
+      if (seed % 2) expect(all[0]).toBe('c');
+      for (let i = 0; i < 40; i += 4) expect([...all.slice(i, i + 4)].sort()).toEqual(['a', 'b', 'c', 'd']);
+      all.forEach((x, i) => { if (i) expect(x).not.toBe(all[i - 1]); });
+    }
+  });
+  it('一首、多首、沒有歌的寫法互換', () => {
+    expect([playlistOf([], true), playlistOf(['u_a'], true), playlistOf(['u_a', 'u_b'], true)]).toEqual([undefined, 'u_a', { ids: ['u_a', 'u_b'], shuffle: true }]);
+    expect([songIds(undefined), songIds('none'), songIds('u_a'), songIds({ ids: ['u_a', 'u_b'], shuffle: false })]).toEqual([[], [], ['u_a'], ['u_a', 'u_b']]);
   });
 });
 describe('音效和特效的挑選', () => {

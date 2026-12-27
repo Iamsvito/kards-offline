@@ -1,5 +1,5 @@
 /**
- * 作品庫的型別：聲音、音樂、特效、卡面樣式和遊戲主題。
+ * 作品庫的型別：聲音、音樂、特效、卡面樣式、背景圖片和遊戲主題。
  * 這裡全部是資料，不影響規則；規則引擎不會讀這個資料夾。
  */
 export const WAVES = ['sine', 'triangle', 'square', 'sawtooth', 'noise'] as const;
@@ -57,18 +57,28 @@ export const FX_SLOTS = ['enter', 'attack', 'death', 'heal'] as const;
 export type FxSlot = (typeof FX_SLOTS)[number];
 export const MUSIC_SLOTS = ['menu', 'battle', 'results'] as const;
 export type MusicSlot = (typeof MUSIC_SLOTS)[number];
+/** 依序或隨機播放的歌單；只放一首歌時直接寫代號 */
+export interface Playlist { ids: string[]; shuffle: boolean }
+export const MAX_PLAYLIST = 30;
+/** 哪個畫面用哪張背景圖片。all 給沒有另外指定的畫面用 */
+export const SCREENS = ['all', 'menu', 'decks', 'setup', 'battle', 'results'] as const;
+export type ScreenSlot = (typeof SCREENS)[number];
+/** 背景圖片。x、y 是裁切時要留住的位置（百分比）；dim 是蓋上去的暗色，0 到 0.9；bright 是圖裡最亮處的亮度，0 到 1 */
+export interface Picture { src: string; x: number; y: number; dim: number; bright: number }
 /** 戰場的顏色和底圖 */
 export interface BoardLook { table: string; map: string; line: string; image: string | null }
 
 /** 指到作品庫裡的東西；NONE 是刻意不要，沒寫就用內建預設 */
 export const NONE = 'none';
 export interface Theme {
-  music: Partial<Record<MusicSlot, string>>;
+  music: Partial<Record<MusicSlot, string | Playlist>>;
   sounds: Partial<Record<Cue, string>>;
   fx: Partial<Record<FxSlot, string>>;
   /** 沒有指定樣式的卡用這個 */
   style: string | null;
   board: BoardLook | null;
+  /** 1.9.0 加入；更早的主題沒有這一欄，讀進來時由 openTheme 補上 */
+  screens: Partial<Record<ScreenSlot, string>>;
 }
 
 interface Base<T extends string> { id: string; type: T; name: string; updatedAt: number }
@@ -76,12 +86,14 @@ export type SoundItem = Base<'sound'> & { sound: Sound };
 export type MusicItem = Base<'music'> & { music: Music };
 export type FxItem = Base<'fx'> & { fx: Fx };
 export type StyleItem = Base<'style'> & { style: CardStyle };
+export type ImageItem = Base<'image'> & { image: Picture };
 export type ThemeItem = Base<'theme'> & { theme: Theme };
-export type LibraryItem = SoundItem | MusicItem | FxItem | StyleItem | ThemeItem;
+export type LibraryItem = SoundItem | MusicItem | FxItem | StyleItem | ImageItem | ThemeItem;
 export type ItemType = LibraryItem['type'];
 export type ItemOf<T extends ItemType> = Extract<LibraryItem, { type: T }>;
 /** 使用者的作品一律用 u_ 開頭，內建的用 b_，兩邊不會撞在一起 */
 export const THEME_ID = 'u_theme';
-export const emptyTheme = (): Theme => ({ music: {}, sounds: {}, fx: {}, style: null, board: null });
+export const emptyTheme = (): Theme => ({ music: {}, sounds: {}, fx: {}, style: null, board: null, screens: {} });
+export const openTheme = (t: Theme): Theme => ({ ...emptyTheme(), ...t });
 
 export const MAX_SOUND_BYTES = 3 * 1024 * 1024, MAX_MUSIC_BYTES = 20 * 1024 * 1024, MAX_IMAGE_CHARS = 1_500_000;

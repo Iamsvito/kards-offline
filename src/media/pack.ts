@@ -1,7 +1,8 @@
 import type { CardDef } from '../cards/Card';
 import type { CardDatabase } from '../cards/CardDatabase';
 import { CARD_SCHEMA_VERSION, importCards, type ImportResult } from '../cards/CardLoader';
-import { NONE, THEME_ID, type LibraryItem, type Theme } from './types';
+import { NONE, openTheme, THEME_ID, type LibraryItem, type Theme } from './types';
+import { songIds } from './playlist';
 import { whyBadItem } from './validate';
 
 /** 作品包：卡牌加上它用到的圖、聲音、音樂、特效和樣式，全部在一個 JSON 檔裡。 */
@@ -28,7 +29,7 @@ export function unpackItem(raw: unknown): unknown {
   try { return { ...r, [key]: { ...b, data: fromBase64(b.data) } }; } catch { return { ...r, [key]: { ...b, data: null } }; }
 }
 export const cardRefs = (c: Pick<CardDef, 'look'>): string[] => [c.look?.style, ...Object.values(c.look?.sounds ?? {}), ...Object.values(c.look?.fx ?? {})].filter((x): x is string => x !== undefined && x !== NONE);
-export const themeRefs = (t: Theme): string[] => [t.style, ...Object.values(t.music), ...Object.values(t.sounds), ...Object.values(t.fx)].filter((x): x is string => typeof x === 'string' && x !== NONE);
+export const themeRefs = (t: Theme): string[] => [t.style, ...Object.values(t.music).flatMap(songIds), ...Object.values(t.sounds), ...Object.values(t.fx), ...Object.values(t.screens)].filter((x): x is string => typeof x === 'string' && x !== NONE);
 
 /** all 是整個作品庫；不給 all 就只帶這些卡用到的作品 */
 export function buildPack(name: string, cards: CardDef[], library: LibraryItem[], all: boolean): Pack {
@@ -49,7 +50,7 @@ export function readPack(raw: Pack, base: CardDatabase): PackImport {
     const why = whyBadItem(item) ?? (seen.has(item.id) ? '代號重複' : null);
     if (why) { errors.push(`作品「${label}」沒有匯入：${why}`); continue; }
     seen.add(item.id);
-    if (item.id === THEME_ID && item.type === 'theme') theme = item.theme; else items.push(item);
+    if (item.id === THEME_ID && item.type === 'theme') theme = openTheme(item.theme); else items.push(item);
   }
   return { cards: cards.cards, items, theme, errors, notes: cards.notes };
 }

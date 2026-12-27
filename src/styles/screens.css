@@ -39,3 +39,13 @@
 .card-db { display: grid; gap: 12px; border-top: 1px solid #4a6057; padding-top: 18px; } .card-db h2 { font-size: 20px; } .card-db dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 24px; } .card-db dl div { display: flex; justify-content: space-between; gap: 12px; } .card-db dt { color: var(--on-table-dim); white-space: nowrap; } .card-db dd { font-weight: 700; text-align: right; } .card-db progress { width: 100%; accent-color: var(--brass); }
 .db-changes { display: grid; gap: 6px; max-height: 320px; overflow: auto; } .db-changes li { background: var(--table-2); border-radius: 4px; padding: 8px 12px; overflow-wrap: anywhere; } .db-changes small { display: block; color: var(--on-table-dim); }
 .db-drop { display: grid; gap: 10px; border: 2px dashed #4a6057; border-radius: 4px; padding: 14px 16px; } .db-drop.over { border-color: var(--brass); background: var(--table-2); }
+/* 自訂背景圖片：放在畫面內容前面，後面的畫面把自己的底色拿掉 */
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; } .backdrop ~ * { --on-table-dim: #c3d1c7; }
+.backdrop-fill { position: absolute; inset: 0; } .backdrop-fill img { width: 100%; height: 100%; object-fit: cover; display: block; } .backdrop-fill::after { content: ""; position: absolute; inset: 0; background: #18231f; opacity: var(--dim); }
+.backdrop ~ .menu { background: none; } .backdrop ~ .menu .menu-map { display: none; }
+/* 主選單的字都在面板上，所以圖照原本的亮度顯示，暗色改蓋在面板 */
+.backdrop:has(~ .menu) .backdrop-fill::after { display: none; } .backdrop ~ .menu .menu-body { background: rgb(24 35 31 / max(.72, var(--menu-dim, 0))); }
+.backdrop ~ .own-board.battle { background: none; }
+.now-playing { justify-content: space-between; } .now-playing span { overflow-wrap: anywhere; }
+/* 還不能打的牌改用變暗，不用半透明，背景圖才不會透到牌上 */
+.backdrop ~ .battle .hand-card:not(.playable, .armed) { opacity: 1; filter: brightness(.68); }

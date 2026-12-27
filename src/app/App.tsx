@@ -1,4 +1,5 @@
 import { Component, useEffect, type ReactNode } from 'react';
+import { Backdrop } from '../components/Backdrop/Backdrop';
 import { Battlefield } from '../components/Battlefield/Battlefield';
 import { Collection } from '../components/Collection/Collection';
 import { DeckEditor } from '../components/DeckBuilder/DeckEditor';
@@ -50,6 +51,7 @@ export function App() {
   useMediaRuntime(route);
   return (
     <Guard>
+      {ready && <Backdrop route={route} />}
       {ready ? <Current /> : <p className="loading">載入中…</p>}
       {toast && <p key={toast.id} className="toast" role="alert">{toast.text}</p>}
     </Guard>
