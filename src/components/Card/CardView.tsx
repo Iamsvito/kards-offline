@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { isUnitType, type CardDef } from '../../cards/Card';
 import type { CardDatabase } from '../../cards/CardDatabase';
 import { effectText, keywordLabels } from '../../cards/describe';
-import { RARITY_NAMES, STATUS_NAMES, TYPE_NAMES } from '../../cards/labels';
+import { RARITY_NAMES, setName, STATUS_NAMES, TYPE_NAMES } from '../../cards/labels';
 import { allKeywords } from '../../engine/keywords';
 import { nations } from '../../nations/NationRegistry';
 import { useCardStyle } from '../../app/libraryStore';
@@ -28,14 +28,28 @@ export function CardView({ card, db, cost, size = 'md', style }: { card: CardDef
     </div>
   );
 }
-/** 卡牌說明：大張的卡 + 關鍵字解釋 */
-export function CardDetail({ card, db, cost, children }: { card: CardDef; db: CardDatabase; cost?: number; children?: React.ReactNode }) {
+/** 圖鑑詳情頁的完整資料表 */
+function CardFacts({ card, db }: { card: CardDef; db: CardDatabase }) {
+  const kws = keywordLabels(card), text = effectText(card, db);
+  const facts: Array<[string, React.ReactNode]> = [
+    ['國家', nations.find(card.nation)?.name ?? card.nation], ['類型', TYPE_NAMES[card.type]], ['部署費用', card.cost],
+    ...(isUnitType(card.type) ? [['行動費', card.opCost], ['攻擊', card.attack], ['防禦', card.defense]] as Array<[string, React.ReactNode]> : []),
+    ['稀有度', card.token ? '衍生單位' : RARITY_NAMES[card.rarity]], ['系列', setName(card.set)], ['效果狀態', STATUS_NAMES[card.status]], ['編號', card.id],
+  ];
+  return <>
+    <h2>{card.name}</h2>
+    <dl className="card-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    <div><strong>卡牌描述</strong><p>{[kws.join('、'), text].filter(Boolean).join('。') || '沒有特殊效果'}</p></div>
+  </>;
+}
+/** 卡牌說明：大張的卡 + 關鍵字解釋。full 會列出完整資料，圖鑑用 */
+export function CardDetail({ card, db, cost, full = false, children }: { card: CardDef; db: CardDatabase; cost?: number; full?: boolean; children?: React.ReactNode }) {
   const kws = allKeywords().filter((k) => card.keywords?.[k.id] || effectText(card, db).includes(`「${k.name}`));
   return (
     <div className="card-detail">
       <CardView card={card} db={db} size="lg" {...(cost !== undefined ? { cost } : {})} />
       <div className="card-notes">
-        <p className="muted">{nations.find(card.nation)?.name}・{TYPE_NAMES[card.type]}・{card.token ? '衍生單位' : RARITY_NAMES[card.rarity]}・{STATUS_NAMES[card.status]}</p>
+        {full ? <CardFacts card={card} db={db} /> : <p className="muted">{nations.find(card.nation)?.name}・{TYPE_NAMES[card.type]}・{card.token ? '衍生單位' : RARITY_NAMES[card.rarity]}・{STATUS_NAMES[card.status]}</p>}
         {kws.map((k) => <p key={k.id}><strong>{k.name}</strong>　{k.text.replace('N', String(card.keywords?.[k.id] ?? 'N'))}</p>)}
         {children}
         {card.flavor && <div className="flavor"><strong>{card.set === 'workshop' ? '小故事' : '歷史介紹'}</strong><p>{card.flavor}</p></div>}
