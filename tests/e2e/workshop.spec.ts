@@ -65,7 +65,7 @@ test('做音效、音樂、特效、樣式，整包匯出，清掉後再匯入',
   await page.getByRole('button', { name: '自己畫' }).click(); await scribble(page, '畫特效的圖案'); await save('我的怪獸');
   await page.getByRole('tab', { name: '卡面樣式' }).click(); await page.getByRole('button', { name: '做一個新的卡面樣式' }).click(); await page.getByRole('button', { name: '糖果' }).click(); await save('粉紅');
   await page.getByRole('tab', { name: '套用到遊戲' }).click(); await noOverflow(page);
-  await page.getByLabel('對戰中').selectOption({ label: '我的歌' }); await page.getByLabel('沒有指定樣式的卡').selectOption({ label: '粉紅' });
+  await page.getByLabel('對戰中：加一首').selectOption({ label: '我的歌' }); await page.getByLabel('沒有指定樣式的卡').selectOption({ label: '粉紅' });
   await page.getByRole('button', { name: '畫一張戰場' }).click(); await scribble(page, '畫戰場的底圖'); await page.waitForTimeout(300);
   const dl = page.waitForEvent('download'); await page.getByRole('button', { name: '全部匯出' }).click(); const path = await (await dl).path();
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('paper-generals-offline'); r.onsuccess = () => { const t = r.result.transaction('library', 'readwrite'); t.objectStore('library').clear(); t.oncomplete = ok; }; }));

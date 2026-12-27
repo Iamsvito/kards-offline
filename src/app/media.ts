@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import type { CardDatabase } from '../cards/CardDatabase';
 import type { GameEvent } from '../engine/EventBus';
 import type { PlayerId } from '../engine/GameState';
-import { initAudio, playSound, setMusic, setVolumes } from '../media/audio';
+import { initAudio, playSound, setPlaylist, setVolumes } from '../media/audio';
 import { DEFAULT_FX, DEFAULT_MUSIC, DEFAULT_SOUNDS } from '../media/builtin';
 import { fxFor, soundsFor, type FxCue } from '../media/cues';
-import { NONE, type Fx, type MusicSlot } from '../media/types';
+import { songIds } from '../media/playlist';
+import { NONE, type Fx, type MusicSlot, type Picture, type ScreenSlot, type Theme } from '../media/types';
 import { getItem, useLibrary } from './libraryStore';
 import type { Route } from './router';
 import { useApp } from './store';
@@ -25,6 +26,14 @@ export function eventFx(events: GameEvent[], db: CardDatabase): Array<FxCue & { 
     return f ? [{ ...c, fx: f.fx }] : [];
   });
 }
+const SCREEN_OF: Partial<Record<Route, ScreenSlot>> = { menu: 'menu', decks: 'decks', 'deck-new': 'decks', 'deck-edit': 'decks', collection: 'decks', setup: 'setup', online: 'setup', battle: 'battle', replay: 'battle', results: 'results' };
+/** 這個畫面的背景圖片：先看有沒有單獨指定，沒有（或圖被刪了）就用「所有畫面」的 */
+export function pictureFor(route: Route, theme: Theme, find: (id: string) => Picture | undefined): Picture | null {
+  const own = theme.screens[SCREEN_OF[route] ?? 'all'];
+  if (own === NONE) return null;
+  const all = theme.screens.all;
+  return (own ? find(own) : undefined) ?? (all && all !== NONE ? find(all) : undefined) ?? null;
+}
 /** 工坊裡要試聽，所以不放背景音樂 */
 const slotOf = (r: Route): MusicSlot | null => (r === 'workshop' ? null : r === 'battle' || r === 'replay' ? 'battle' : r === 'results' ? 'results' : 'menu');
 export function useMediaRuntime(route: Route): void {
@@ -34,8 +43,10 @@ export function useMediaRuntime(route: Route): void {
   // 工坊的試聽不受「背景音樂關閉」影響，但會跟著音量
   useEffect(() => setVolumes(music || route === 'workshop' ? (musicVolume / 100) ** 1.5 : 0, sound || route === 'workshop' ? (soundVolume / 100) ** 1.5 : 0), [sound, music, soundVolume, musicVolume, route]);
   useEffect(() => {
-    if (!slot || !music) { setMusic(null); return; }
-    const ref = theme.music[slot] ?? DEFAULT_MUSIC[slot];
-    setMusic(ref === NONE ? null : ((getItem('music', ref) ?? getItem('music', DEFAULT_MUSIC[slot]))?.music ?? null));
+    if (!slot || !music) { setPlaylist([], false); return; }
+    const v = theme.music[slot], found = songIds(v).flatMap((id) => getItem('music', id)?.music ?? []);
+    // 選的歌全被刪掉時改用內建的，和沒選一樣
+    const tracks = v === NONE ? [] : found.length ? found : [getItem('music', DEFAULT_MUSIC[slot])?.music].filter((m) => m !== undefined);
+    setPlaylist(tracks, typeof v === 'object' && v.shuffle);
   }, [slot, music, theme, items]);
 }

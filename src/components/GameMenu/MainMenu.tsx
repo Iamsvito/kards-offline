@@ -32,7 +32,7 @@ export function MainMenu() {
           <button type="button" onClick={() => go('online')}>連線對打<small>開房間，用房號找朋友一起打</small></button>
           <button type="button" onClick={() => go('setup', 'custom')}>自訂對戰<small>雙方牌組、地形、先後攻都自己定</small></button>
           <button type="button" onClick={() => go('setup', 'decktest')}>牌組測試<small>一個人操作兩邊，牌都攤開</small></button>
-          <button type="button" onClick={() => go('workshop', 'cards')}>卡牌工坊<small>自己畫卡，做音樂、音效和特效</small></button>
+          <button type="button" onClick={() => go('workshop', 'cards')}>卡牌工坊<small>自己畫卡，換音樂、背景圖片和特效</small></button>
           <button type="button" onClick={() => go('decks')}>牌組</button>
           <button type="button" onClick={() => go('collection')}>卡牌圖鑑與匯入</button>
           <button type="button" onClick={() => go('replays')}>對戰紀錄</button>

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { BoardLook, CardStyle, EdgeId, FontId } from './types';
+import type { Picture, BoardLook, CardStyle, EdgeId, FontId } from './types';
 
 export const FONT_CSS: Record<FontId, string> = {
   sans: 'var(--sans)',
@@ -42,6 +42,17 @@ export function darken(hex: string, need = 9): string {
     if (contrast(c, '#e6ece4') >= need) return c;
   }
   return '#18231f';
+}
+const TABLE = [0x18, 0x23, 0x1f];
+/** 背景圖最亮的地方蓋上暗色之後，淺色文字的對比值 */
+export function pictureContrast(p: Pick<Picture, 'bright' | 'dim'>): number {
+  const hex = TABLE.map((t) => Math.round(p.bright * 255 * (1 - p.dim) + t * p.dim).toString(16).padStart(2, '0')).join('');
+  return contrast(`#${hex}`, '#e6ece4');
+}
+/** 這麼亮的圖至少要多暗，字才看得清楚 */
+export function dimFor(bright: number): number {
+  for (let dim = 0.2; dim < 0.9; dim = Math.round((dim + 0.05) * 100) / 100) if (pictureContrast({ bright, dim }) >= 4.5) return dim;
+  return 0.9;
 }
 export function boardVars(b: BoardLook | null): CSSProperties {
   if (!b) return {};

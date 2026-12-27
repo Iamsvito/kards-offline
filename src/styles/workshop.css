@@ -40,3 +40,7 @@ input[type="range"] { width: 100%; padding: 0; min-height: 32px; border: 0; back
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card-actions { grid-template-columns: minmax(0, 1fr); justify-items: center; } .card-actions .lab { width: 100%; }
   .panel.studio { padding: 16px; } .modal.top { padding: 8px; } .grid-track { grid-template-columns: 22px minmax(0, 1fr); } .style-preview .card { --w: 140px; }
 }
+.thumb { width: 128px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--table); } .thumb.wide { width: min(320px, 100%); aspect-ratio: 15 / 8; }
+.playlist ol { margin: 0; padding: 0 0 0 1.4em; display: grid; gap: 4px; } .playlist li { padding-left: 2px; } .playlist li > span { display: inline-block; margin-right: 8px; overflow-wrap: anywhere; } .playlist li button { min-height: 32px; padding: 2px 8px; margin-right: 4px; font-size: 13px; }
+.picker .check { display: flex; gap: 8px; align-items: center; } .check input { width: 20px; height: 20px; min-height: 0; accent-color: var(--brass); }
+.pic-preview { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; } .pic-preview figure { margin: 0; font-size: 14px; } .pic-preview figure > div { position: relative; overflow: hidden; border-radius: 4px; height: 225px; padding: 14px; } .pic-preview .wide { width: min(400px, 72vw); } .pic-preview .tall { width: 108px; } .pic-preview b, .pic-preview span { position: relative; display: block; } .pic-preview b { font-size: 18px; } .pic-preview div > span { font-size: 13px; color: #c3d1c7; }
