@@ -1,0 +1,6 @@
+{
+ "note": "卡牌來源。folder：讀 path 資料夾；json-catalog：讀 url。換來源前先確認對方允許這樣使用。",
+ "provider": "folder",
+ "name": "自己的卡牌目錄（catalog）",
+ "path": "catalog"
+}

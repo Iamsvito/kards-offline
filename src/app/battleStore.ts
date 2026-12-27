@@ -6,7 +6,7 @@ import type { GameAction, GameState, PlayerId } from '../engine/GameState';
 import type { MatchMeta, Restored } from '../storage/SaveManager';
 import { useOnline } from './onlineStore';
 import { go } from './router';
-import { coreDb, getSaves, useApp } from './store';
+import { getSaves, useApp } from './store';
 
 interface BattleState {
   engine: GameEngine | null;
@@ -47,7 +47,7 @@ export const useBattle = create<BattleState>((set, get) => {
   const open = (engine: GameEngine, meta: MatchMeta): void => { set({ engine, meta, state: engine.state, last: null }); go('battle'); schedule(); };
   return {
     engine: null, meta: null, state: null, last: null,
-    start(config, meta) { useOnline.getState().pause(); open(new GameEngine(config, coreDb.with(useApp.getState().customCards)), meta); },
+    start(config, meta) { useOnline.getState().pause(); open(new GameEngine(config, useApp.getState().db), meta); },
     resume(r, meta) { useOnline.getState().pause(); open(r.engine, meta); },
     act(a) {
       const { engine, meta } = get();
