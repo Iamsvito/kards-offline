@@ -20,5 +20,5 @@
 
 ## 連線對打
 
-- `tests/engine/online.test.ts`：用記憶體裡的管子打完整場，測斷線、重新整理、對不上、第三個人、壞訊息和代號衝突。
-- `tests/e2e/online.spec.ts`：兩個獨立的瀏覽器經由本機配對伺服器（`npx peerjs`，連接埠 9417）實際對打。
+- `tests/engine/online.test.ts`：用記憶體裡的管子打完整場，測斷線、重新整理、對不上、第三個人、壞訊息和代號衝突；聊天的送達、補送、洗版和文字整理。
+- `tests/e2e/online.spec.ts`：兩個獨立的瀏覽器經由本機配對伺服器（`npx peerjs`，連接埠 9417）實際對打和聊天。

@@ -5,6 +5,7 @@ import { go } from '../../app/router';
 import { useApp } from '../../app/store';
 import type { GameState, PlayerId } from '../../engine/GameState';
 import { CardView } from '../Card/CardView';
+import { ChatButton } from '../Chat/Chat';
 import { NowPlaying } from '../GameMenu/NowPlaying';
 import { Board } from './Board';
 import type { CardDatabase } from '../../cards/CardDatabase';
@@ -22,15 +23,15 @@ export function Battlefield() {
   const bar = online && state.phase !== 'ended' && (net.phase === 'ended' ? <p className="net-bar" role="alert">{net.problem ?? '連線結束了'} <button type="button" onClick={() => { useBattle.getState().leave(); net.leave(); go('menu'); }}>回主選單</button></p> : !net.peer ? <p className="net-bar" role="status">對方斷線了，正在等他接回來…</p> : null);
   const viewer = viewerOf(meta, state), human = meta.seats[viewer] === 'human';
   if (state.phase === 'mulligan') {
-    if (human && !state.players[viewer].mulliganed) return <>{bar}<Mulligan key={viewer} state={state} db={engine.db} viewer={viewer} name={meta.names[viewer]} act={(uids) => act({ type: 'MULLIGAN', player: viewer, uids })} /></>;
-    return <>{bar}<p className="loading">對手正在換牌…</p></>;
+    if (human && !state.players[viewer].mulliganed) return <>{bar}<Mulligan key={viewer} state={state} db={engine.db} viewer={viewer} name={meta.names[viewer]} act={(uids) => act({ type: 'MULLIGAN', player: viewer, uids })} />{online && <ChatButton corner />}</>;
+    return <>{bar}<p className="loading">對手正在換牌…</p>{online && <ChatButton corner />}</>;
   }
   return (
     <>
       {bar}
       <Board state={state} db={engine.db} viewer={viewer} names={meta.names} events={engine.events} batch={last} interactive={human} reveal={meta.mode === 'decktest'}
         confirmEnd={settings.confirmEnd} quiet={settings.reduceMotion} showHistory={settings.showHistory} act={act} say={say}
-        menu={<button type="button" className="quiet" onClick={() => setMenu(true)}>選單</button>} />
+        menu={<>{online && <ChatButton />}<button type="button" className="quiet" onClick={() => setMenu(true)}>選單</button></>} />
       {ended && <div className="banner" role="status">{state.winner === 'draw' ? '平手' : human ? (state.winner === viewer ? '勝利' : '戰敗') : `${meta.names[state.winner ?? 0]}獲勝`}</div>}
       {menu && (
         <div className="modal" onClick={() => setMenu(false)}>

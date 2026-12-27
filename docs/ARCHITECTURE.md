@@ -55,6 +55,8 @@ components/（React 畫面） → app/（Zustand 狀態、路由） → engine/�
 | `net/protocol.ts` | 訊息格式和檢查、房號、局面檢查碼 |
 | `net/setup.ts` | 整理雙方的牌組和自製卡，代號相同但內容不同時改掉客人的代號 |
 | `net/session.ts` | 房主和客人的流程：進房、行動、同步、斷線、再打一場。不碰網路，測試用記憶體裡的管子 |
+| `net/chat.ts` | 聊天文字的整理、上限、重複和洗版的處理 |
+| `components/Chat/Chat.tsx` | 聊天按鈕、視窗和新訊息提示；放在 `App` 層，換畫面時不會關掉 |
 | `net/peer.ts` | WebRTC 連線（PeerJS） |
 | `app/onlineStore.ts` | 畫面狀態、存檔、重新連線 |
 
@@ -63,6 +65,8 @@ components/（React 畫面） → app/（Zustand 狀態、路由） → engine/�
 - 對方送來的東西一律當成不可信：訊息檢查形狀，牌組用 `validateDeck`，卡牌和作品用匯入時同一套檢查。
 - 對方的作品放在 `libraryStore` 的 `borrowed`，不會存進自己的作品庫。
 - 每個瀏覽器都有完整局面，所以暗牌只靠信任。要防作弊得有自己的伺服器，目前不做。
+- 聊天（`say`、`heard`）和對局行動分開，不進 `GameEngine`，所以不影響檢查碼和重播。收到會回報；沒回報的留著，接回來時重送，收的一方用代號去掉重複。
+- 1.9.0 以前的版本不認得聊天訊息，會忽略；傳的人會一直看到「傳送中」。
 - 新增相依套件 `peerjs`（WebRTC 配對），測試用 `peer`（本機配對伺服器）。
 
 ## 卡牌同步

@@ -1,0 +1,12 @@
+.chat-button { position: relative; } .chat-button.corner { position: fixed; right: 16px; top: 12px; z-index: 44; background: var(--table-2); }
+.badge { position: absolute; right: -6px; top: -8px; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--hostile); color: #fff; font: 700 14px/22px var(--num); }
+.chat { position: fixed; right: 16px; top: 64px; bottom: 200px; z-index: 46; width: 320px; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 10px; padding: 12px; background: var(--table-2); border: 1px solid #4a6057; border-radius: 6px; box-shadow: 0 8px 28px #0009; text-align: left; }
+.chat header { display: flex; gap: 6px; align-items: center; } .chat h2 { flex: 1; min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chat header button { min-height: 34px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+.chat-lines { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+.chat-lines .mine, .chat-lines .foe { max-width: 85%; display: grid; } .chat-lines .mine { align-self: flex-end; justify-items: end; } .chat-lines .foe { align-self: flex-start; justify-items: start; }
+.chat-lines span { padding: 5px 11px; border-radius: 6px; line-height: 1.45; overflow-wrap: anywhere; user-select: text; } .chat-lines .mine span { background: var(--friend); color: #fff; } .chat-lines .foe span { background: var(--stock); color: var(--ink); }
+.chat-lines small { font-size: 12px; color: var(--on-table-dim); }
+.chat form { display: flex; gap: 8px; } .chat form input { flex: 1; min-width: 0; } .chat form button { white-space: nowrap; }
+.chat-peek { position: fixed; right: 16px; top: 64px; z-index: 44; max-width: min(320px, calc(100vw - 32px)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--stock); color: var(--ink); border-bottom: 3px solid var(--friend); } .chat-peek:hover:not(:disabled) { background: #fff; } .chat-peek b { margin-right: 8px; }
+/* 手機：放在上半部，螢幕鍵盤跳出來時才不會被蓋住 */
+@media (max-width: 900px), (max-height: 620px) { .chat { left: 8px; right: 8px; top: 8px; bottom: auto; width: auto; height: min(44dvh, 360px); } .chat form input { font-size: 16px; } }

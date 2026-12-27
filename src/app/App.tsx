@@ -1,6 +1,7 @@
 import { Component, useEffect, type ReactNode } from 'react';
 import { Backdrop } from '../components/Backdrop/Backdrop';
 import { Battlefield } from '../components/Battlefield/Battlefield';
+import { Chat } from '../components/Chat/Chat';
 import { Collection } from '../components/Collection/Collection';
 import { DeckEditor } from '../components/DeckBuilder/DeckEditor';
 import { DeckList } from '../components/DeckBuilder/DeckList';
@@ -53,6 +54,7 @@ export function App() {
     <Guard>
       {ready && <Backdrop route={route} />}
       {ready ? <Current /> : <p className="loading">載入中…</p>}
+      {ready && (route === 'battle' || route === 'results') && <Chat />}
       {toast && <p key={toast.id} className="toast" role="alert">{toast.text}</p>}
     </Guard>
   );

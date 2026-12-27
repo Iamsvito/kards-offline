@@ -2,6 +2,7 @@ import type { CardDatabase } from '../cards/CardDatabase';
 import type { GameEvent } from '../engine/EventBus';
 import { GameEngine } from '../engine/GameEngine';
 import type { GameAction, GameState, PlayerId } from '../engine/GameState';
+import { CHAT_KEEP, cleanChat, RateLimit } from './chat';
 import { checksum, parseMessage, PROTOCOL, type Entrant, type Link, type MatchSetup, type Message } from './protocol';
 import { makeSetup, openMatch, whyBadEntrant, type OpenedMatch } from './setup';
 
@@ -15,6 +16,10 @@ export interface Hooks {
   onNotice(text: string): void;
   /** 對方想再打一場 */
   onAgain(): void;
+  /** 對方傳來一則聊天；同一則可能來兩次，代號相同 */
+  onChat(id: string, text: string): void;
+  /** 對方收到了自己的這一則 */
+  onHeard(id: string): void;
   /** 對方離開，或連線被拒，不會再回來 */
   onEnded(reason: string): void;
 }
@@ -30,6 +35,8 @@ abstract class Session {
   protected peerAgain = false;
   protected over = false;
   private heard = 0;
+  /** 防止對方用大量訊息塞爆畫面 */
+  private readonly chatIn = new RateLimit(CHAT_KEEP, 5000);
   private timer: ReturnType<typeof setInterval> | undefined;
   abstract readonly me: PlayerId;
   constructor(protected readonly core: CardDatabase, protected readonly data: string, protected readonly hooks: Hooks) {}
@@ -67,6 +74,14 @@ abstract class Session {
       if (text.length <= PART) to.send(text);
       else for (let i = 0; i < text.length; i += PART) to.send((i + PART < text.length ? '+' : '=') + text.slice(i, i + PART));
     } catch { /* 斷線會由 onClose 處理 */ }
+  }
+  /** 送出一則聊天。斷線時不送，接回來後由畫面那邊重送還沒收到的 */
+  chat(id: string, text: string): void { this.send({ t: 'say', id, text }); }
+  /** 雙方都一樣的訊息；處理掉就回傳 true */
+  protected common(m: Message): boolean {
+    if (m.t === 'say') { const text = cleanChat(m.text); if (text && this.chatIn.take()) { this.send({ t: 'heard', id: m.id }); this.hooks.onChat(m.id, text); } return true; }
+    if (m.t === 'heard') { this.hooks.onHeard(m.id); return true; }
+    return false;
   }
   protected begin(setup: MatchSetup, actions: readonly GameAction[]): void {
     const opened = openMatch(setup, this.core), engine = GameEngine.replay(setup.config, actions, opened.db);
@@ -117,6 +132,7 @@ export class HostSession extends Session {
       this.guest = m.me; this.use(from); this.lastTry = 0; this.start(); this.hooks.onPeer(true); return;
     }
     if (from !== this.link) return;
+    if (this.common(m)) return;
     if (m.t === 'try') {
       if (m.k <= this.lastTry) return;
       this.lastTry = m.k;
@@ -152,6 +168,7 @@ export class GuestSession extends Session {
     else if (this.mine) this.send({ t: 'join', protocol: PROTOCOL, data: this.data, me: this.mine });
   }
   protected receive(m: Message): void {
+    if (this.common(m)) return;
     if (m.t === 'match') {
       this.waiting = false;
       try { this.begin(m.setup, m.actions); this.hooks.onPeer(true); } catch (e) { this.leave(); this.hooks.onEnded(e instanceof Error ? e.message : '對局讀不出來'); }
