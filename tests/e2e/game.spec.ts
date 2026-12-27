@@ -138,7 +138,7 @@ test('新牌組、自動補滿、匯入 CSV，重新整理後都還在', async (
   await page.locator('input[type=file]').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('名稱,國家,兵種,費用,攻擊,防禦,效果\n紙箱戰車,美國,坦克,3,2,5,抽牌1\n') });
   await expect(page.locator('.report')).toContainText('匯入 1 張卡');
   await page.reload(); await page.getByLabel('搜尋卡牌').fill('紙箱'); await expect(page.locator('.pool-card')).toHaveCount(1);
-  await page.goto('/#/decks'); await expect(page.locator('.list li')).toHaveCount(8);
+  await page.goto('/#/decks'); await expect(page.locator('.list li')).toHaveCount(13);
 });
 
 test('牌組測試：一個人操作兩邊，雙方的牌都看得到', async ({ page }) => {
@@ -199,5 +199,20 @@ test('圖鑑：搜尋、系列和效果狀態篩選、清除條件、完整詳�
   for (const [k, v] of [['國家', '德國'], ['類型', '坦克'], ['部署費用', '7'], ['行動費', '2'], ['攻擊', '6'], ['防禦', '7'], ['稀有度', '傳奇'], ['系列', '基本系列'], ['效果狀態', '通過自動測試'], ['編號', 'de_tiger']] as const)
     await expect(detail.locator('.card-facts div', { has: page.getByText(k, { exact: true }) }).locator('dd')).toHaveText(v);
   await expect(detail).toContainText('重甲 2'); await noOverflow(page); await page.screenshot({ path: info.outputPath('detail.png') });
+  expect(err).toEqual([]);
+});
+
+test('增援系列：圖鑑列出 100 張，新牌組能對戰，被壓制的單位有標示', async ({ page }, info) => {
+  const err = errors(page); await fast(page);
+  await page.goto('/#/collection'); await page.getByLabel('系列').selectOption('reinforce');
+  await expect(page.locator('.card-grid .pool-card')).toHaveCount(100);
+  await page.goto('/#/setup/custom'); await page.getByLabel('種子').fill('77');
+  await page.getByRole('group', { name: '你的牌組' }).getByText('火網壓制').click();
+  await page.getByRole('group', { name: '對手牌組' }).getByText('寸土必爭').click();
+  await page.getByRole('button', { name: '電腦（觀戰）' }).click();
+  await page.getByRole('button', { name: '平原' }).click(); await page.getByRole('button', { name: '開始對戰' }).click();
+  const pinned = page.locator('.unit:has(.pinned)').first();
+  await expect(pinned).toBeVisible({ timeout: 60000 }); expect(await pinned.getAttribute('aria-label')).toContain('被壓制');
+  await page.screenshot({ path: info.outputPath('pinned.png') });
   expect(err).toEqual([]);
 });
