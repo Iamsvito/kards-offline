@@ -61,9 +61,16 @@ export function deckFromCards(cards: CardDef[], db: CardDatabase, id = newDeckId
   return autoFill(deck, db);
 }
 
-export interface CardQuery { text?: string; nations?: string[]; types?: string[]; cost?: number | null; rarity?: string | null; sort?: 'cost' | 'nation' | 'type' | 'rarity' }
+export interface CardQuery {
+  text?: string; nations?: string[]; types?: string[]; cost?: number | null; rarity?: string | null; set?: string | null; status?: string | null;
+  /** 連歷史介紹和小故事一起搜尋。圖鑑用；編牌組時只找會影響打法的文字 */
+  searchFlavor?: boolean;
+  sort?: 'cost' | 'nation' | 'type' | 'rarity';
+}
+/** 搜尋字用空白分開時，每一段都要找得到 */
 export function queryCards(db: CardDatabase, q: CardQuery): CardDef[] {
-  const text = q.text?.trim().toLowerCase() ?? '';
+  const words = q.text?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+  const matches = (c: CardDef): boolean => { const all = [c.id, c.name, ...keywordLabels(c), effectText(c, db), ...(q.searchFlavor && c.flavor ? [c.flavor] : [])].join('\n').toLowerCase(); return words.every((w) => all.includes(w)); };
   const order = nations.all().map((n) => n.id);
   const keys: Record<NonNullable<CardQuery['sort']>, (c: CardDef) => number> = {
     cost: (c) => c.cost, nation: (c) => order.indexOf(c.nation), type: (c) => CARD_TYPES.indexOf(c.type), rarity: (c) => -RARITIES.indexOf(c.rarity),
@@ -73,7 +80,7 @@ export function queryCards(db: CardDatabase, q: CardQuery): CardDef[] {
   return db.collectible().filter((c) => !(c.id.startsWith('s_') && db.has(c.id.slice(2)))
     && (!q.nations?.length || q.nations.includes(c.nation)) && (!q.types?.length || q.types.includes(c.type)) && (!q.rarity || c.rarity === q.rarity)
     && (q.cost === undefined || q.cost === null || (q.cost >= 7 ? c.cost >= 7 : c.cost === q.cost))
-    && (!text || [c.name, ...keywordLabels(c), effectText(c, db)].some((s) => s.toLowerCase().includes(text))),
+    && (!q.set || c.set === q.set) && (!q.status || c.status === q.status) && (!words.length || matches(c)),
   ).sort((a, b) => key(a) - key(b) || a.cost - b.cost || a.id.localeCompare(b.id));
 }
 

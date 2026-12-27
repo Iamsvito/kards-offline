@@ -5,7 +5,7 @@
 | 欄位 | 說明 |
 |---|---|
 | `id` | 小寫英文、數字、底線，不能重複 |
-| `name`、`nation`、`set` | 名稱、國家代號、系列 |
+| `name`、`nation`、`set` | 名稱、國家代號、系列代號。系列的顯示名稱在 `data/rules/sets.json`，沒登記就顯示代號 |
 | `type` | infantry、tank、artillery、fighter、bomber、order、countermeasure |
 | `cost`、`rarity` | 部署費用；common、uncommon、rare、legendary |
 | `opCost`、`attack`、`defense`、`keywords` | 只有單位有。關鍵字寫 `{ "armor": 2, "guard": 1 }` |
