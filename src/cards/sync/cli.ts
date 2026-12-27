@@ -20,21 +20,21 @@ export async function main(args: string[], root: string, env: NodeJS.ProcessEnv 
   try {
     const core = loadBuiltinCards();
     const before = await readRepo(dir), rollback = args.includes('--rollback');
-    let report: SyncReport, db = before.db;
+    let report: SyncReport, db = before.db, notes: string[] = [];
     if (rollback) {
       const wanted = Number(args[args.indexOf('--rollback') + 1] ?? NaN), v = Number.isInteger(wanted) ? wanted : (await listVersions(dir))[0];
       if (v === undefined) throw new SyncError('沒有舊版可以還原');
       const old = await readVersion(dir, v), source = { id: 'rollback', name: `還原到第 ${v} 版` };
       db = { ...old, version: before.db.version + 1 };
-      report = makeReport(before.db, db, diffCards(before.db.cards, old.cards), new Date().toISOString(), source, 'rollback');
+      report = makeReport(before.db, db, diffCards(before.db, old), new Date().toISOString(), source, 'rollback');
     } else {
       const r = await new CardSyncService(makeProvider(await json('data/sync/source.json'), root, core), { onProgress: log, allowLargeRemoval: args.includes('--allow-large-removal') }).run(before.db);
-      ({ db, report } = r);
+      ({ db, report, notes } = r);
     }
     const changed = report.changes.length > 0;
     const { mappings } = (await json('data/effects/mappings.json')) as { mappings: EffectMappings };
-    const game = toGameCards(db.cards, mappings, core);
-    const text = [...reportText(report), ...effectText(game)].join('\n');
+    const game = toGameCards(db.cards, mappings, core, db.items);
+    const text = [...reportText(report), ...effectText(game), ...(notes.length ? ['', '### 提醒', '', ...notes.map((n) => `- ${md(n)}`)] : [])].join('\n');
     log(text);
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${text}\n`);
     if (!args.includes('--dry-run') && (changed || !existsSync(join(dir, 'cards.json')))) await writeRepo(dir, before, db, changed ? report : null);

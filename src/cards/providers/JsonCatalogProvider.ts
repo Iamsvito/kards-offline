@@ -1,5 +1,5 @@
 import type { CardDataProvider, CatalogPage } from './CardDataProvider';
-import { cardsIn, normalizeCatalogCard } from './catalogFormat';
+import { cardsIn, mediaIn, normalizeCatalogCard } from './catalogFormat';
 import type { GetJson } from './http';
 
 /**
@@ -15,7 +15,7 @@ export class JsonCatalogProvider implements CardDataProvider {
     u.searchParams.set('page', String(page)); u.searchParams.set('limit', String(this.limit));
     const raw = await this.get(u.href), items = cardsIn(raw, '來源的回應');
     const meta = (raw as { meta?: { total?: unknown; total_pages?: unknown } }).meta;
-    return { items, totalPages: Number.isInteger(meta?.total_pages) ? (meta?.total_pages as number) : 1, total: Number.isInteger(meta?.total) ? (meta?.total as number) : null };
+    return { items, media: mediaIn(raw), totalPages: Number.isInteger(meta?.total_pages) ? (meta?.total_pages as number) : 1, total: Number.isInteger(meta?.total) ? (meta?.total as number) : null };
   }
   needsDetail(raw: unknown): boolean { return (raw as { partial?: unknown } | null)?.partial === true; }
   fetchCard(raw: unknown): Promise<unknown> {

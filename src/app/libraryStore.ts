@@ -17,6 +17,9 @@ interface LibraryState {
   theme: Theme;
   /** 連線對戰時對方帶來的作品，只在這場用，不會存下來 */
   borrowed: LibraryItem[];
+  /** 同步來的卡用到的作品，由 cardDbStore 提供，不算自己的作品 */
+  shared: LibraryItem[];
+  share(l: LibraryItem[]): void;
   borrow(l: LibraryItem[]): void;
   load(s: Store): Promise<void>;
   /** 存不進去時會丟出錯誤，畫面要提示 */
@@ -26,8 +29,9 @@ interface LibraryState {
   setTheme(t: Theme): Promise<void>;
 }
 export const useLibrary = create<LibraryState>((set, get) => ({
-  items: [], borrowed: [], theme: emptyTheme(),
+  items: [], borrowed: [], shared: [], theme: emptyTheme(),
   borrow(borrowed) { for (const i of borrowed) if (i.type === 'fx') preload(i.fx); set({ borrowed }); },
+  share(shared) { for (const i of shared) if (i.type === 'fx') preload(i.fx); set({ shared }); },
   async load(s) {
     store = s;
     const all = (await s.all<LibraryItem>('library')).filter((i) => whyBadItem(i) === null), t = all.find((i) => i.type === 'theme');
@@ -50,7 +54,9 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     await store?.put('library', item);
   },
 }));
-const find = (s: Pick<LibraryState, 'items' | 'borrowed'>, id: string): LibraryItem | undefined => BUILTIN.get(id) ?? s.borrowed.find((i) => i.id === id) ?? s.items.find((i) => i.id === id);
+const find = (s: Pick<LibraryState, 'items' | 'borrowed' | 'shared'>, id: string): LibraryItem | undefined => BUILTIN.get(id) ?? s.borrowed.find((i) => i.id === id) ?? s.items.find((i) => i.id === id) ?? s.shared.find((i) => i.id === id);
+/** 自己的作品加上同步來的；同代號時用自己的。打包卡牌給別人時用 */
+export function reachable(): LibraryItem[] { const { items, shared } = useLibrary.getState(), mine = new Set(items.map((i) => i.id)); return [...items, ...shared.filter((i) => !mine.has(i.id))]; }
 /** 找一件作品；被刪掉或種類不對就回傳 undefined，由呼叫的地方改用預設 */
 export function getItem<T extends ItemType>(type: T, id: string | null | undefined): ItemOf<T> | undefined {
   const i = id ? find(useLibrary.getState(), id) : undefined;

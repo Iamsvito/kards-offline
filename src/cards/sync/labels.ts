@@ -5,5 +5,5 @@ export const CHANGE_NAMES: Record<ChangeKind, string> = {
 };
 export const FIELD_NAMES: Record<string, string> = {
   importId: '匯入代號', name: '名稱', names: '各語言名稱', nation: '國家', type: '兵種', cost: '費用', opCost: '行動費', attack: '攻擊', defense: '防禦', rarity: '稀有度',
-  expansion: '系列', pool: '卡池', image: '圖片', description: '效果說明', keywords: '關鍵字', rules: '效果', flavor: '介紹', extra: '其他欄位',
+  expansion: '系列', pool: '卡池', image: '圖片', description: '效果說明', keywords: '關鍵字', rules: '效果', flavor: '介紹', extra: '其他欄位', media: '音效、特效和樣式',
 };

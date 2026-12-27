@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setCardDbClient, useCardDb } from '../../src/app/cardDbStore';
+import { getItem, reachable, useLibrary } from '../../src/app/libraryStore';
 import { HttpError } from '../../src/cards/providers/http';
 import { CardDbStorage } from '../../src/storage/CardDbStorage';
 import { MemoryStore, openStore, type Store } from '../../src/storage/Database';
 import { core } from '../helpers';
-import { dataOf, dbOf, src } from '../sync/helpers';
+import { dataOf, dbOf, fx, src } from '../sync/helpers';
 
 const v = (n: number, cost: number) => dataOf(dbOf(n, src('a', { cost })));
 describe('瀏覽器裡的卡牌資料庫', () => {
@@ -39,6 +40,13 @@ describe('遊戲裡的立即同步', () => {
     site(v(1002, 6)); await s().check(); expect(s().available).toBe(1002); await s().sync(); expect(s().cards[0]?.cost).toBe(6);
     await s().restore(); expect(s()).toMatchObject({ meta: { version: 1001 }, cards: [{ cost: 4 }] });
     await s().load(store, core); expect(s().meta.version).toBe(1001);
+  });
+  it('卡牌帶來的特效找得到，但不算自己的作品；自己有同代號的就用自己的；還原後跟著收回', async () => {
+    const d = dataOf({ ...dbOf(1001, src('a', { look: { fx: { enter: 'u_boom' } } })), items: [fx('u_boom')] as never[] });
+    site(d); await s().sync(); useLibrary.getState().share(s().items);
+    expect(s().cards[0]?.look).toEqual({ fx: { enter: 'u_boom' } }); expect(getItem('fx', 'u_boom')?.name).toBe('爆炸'); expect(useLibrary.getState().items).toEqual([]); expect(reachable()).toHaveLength(1);
+    useLibrary.setState({ items: [{ ...fx('u_boom'), name: '我的' }] as never[] }); expect(getItem('fx', 'u_boom')?.name).toBe('我的'); expect(reachable()).toHaveLength(1); useLibrary.setState({ items: [] });
+    await s().restore(); expect(s().items).toEqual([]);
   });
   it('沒有網路、內容不完整、存不進去時，原本的資料不變', async () => {
     site(v(1001, 4)); await s().sync();

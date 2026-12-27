@@ -1,6 +1,7 @@
 import type { CardDataProvider, CatalogPage } from '../../src/cards/providers/CardDataProvider';
 import { normalizeCatalogCard } from '../../src/cards/providers/catalogFormat';
-import { metaOf } from '../../src/cards/sync/cardDb';
+import { DB_SCHEMA, metaOf } from '../../src/cards/sync/cardDb';
+import { BUILTIN_FX } from '../../src/media/builtin';
 import type { CardDb, SourceCard } from '../../src/cards/sync/types';
 import type { CardDbData } from '../../src/storage/CardDbStorage';
 
@@ -9,7 +10,7 @@ export const raw = (id: string, over: Record<string, unknown> = {}): Record<stri
   id, name: `測試${id}`, nation: 'germany', type: 'infantry', cost: 2, rarity: 'common', set: 'workshop', status: 'EFFECT_IMPLEMENTED', opCost: 1, attack: 2, defense: 2, ...over,
 });
 export const src = (id: string, over: Record<string, unknown> = {}): SourceCard => normalizeCatalogCard(raw(id, over));
-export const dbOf = (version: number, ...cards: SourceCard[]): CardDb => ({ schemaVersion: 1, version, cards });
+export const dbOf = (version: number, ...cards: SourceCard[]): CardDb => ({ schemaVersion: DB_SCHEMA, version, cards, items: [] });
 export const dataOf = (db: CardDb): CardDbData => ({ db, meta: metaOf(db, null, { id: 'test', name: '測試' }), history: { schemaVersion: 1, entries: [] } });
 export class FakeProvider implements CardDataProvider {
   readonly id = 'fake'; readonly name = '假來源';
@@ -29,3 +30,4 @@ export function fakeFetch(answers: Array<number | object | 'hang' | 'down'>): { 
     return typeof a === 'number' ? new Response('', { status: a, headers: a === 429 ? { 'retry-after': '7' } : {} }) : new Response(JSON.stringify(a));
   }) as unknown as typeof fetch };
 }
+export const fx = (id: string): Record<string, unknown> => ({ id, type: 'fx', name: '爆炸', updatedAt: 1, fx: { ...structuredClone(BUILTIN_FX[0] as { fx: object }).fx } });

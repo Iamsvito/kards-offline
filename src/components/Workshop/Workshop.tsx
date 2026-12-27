@@ -55,7 +55,7 @@ function Hub({ tab, say }: { tab: (typeof TABS)[number][0]; say(t: string): void
   };
   const empty = customCards.length === 0 && library.items.length === 0;
   return (
-    <Screen wide title="卡牌工坊" actions={<><button type="button" disabled={empty} onClick={() => download('我的作品包.json', new Blob([exportPack('我的作品包', null)], { type: 'application/json' }))}>全部匯出</button><button type="button" onClick={() => file.current?.click()}>匯入作品包</button></>}>
+    <Screen wide title="卡牌工坊" actions={<><button type="button" disabled={!customCards.length} title="只有卡牌和它們用到的作品，給「上傳卡牌到GitHub」用" onClick={() => download('我的卡牌.json', new Blob([exportPack('我的卡牌', customCards)], { type: 'application/json' }))}>匯出上傳用</button><button type="button" disabled={empty} onClick={() => download('我的作品包.json', new Blob([exportPack('我的作品包', null)], { type: 'application/json' }))}>全部匯出</button><button type="button" onClick={() => file.current?.click()}>匯入作品包</button></>}>
       <input ref={file} type="file" hidden accept=".json" aria-label="選作品包" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} />
       {report.length > 0 && <div className="report" role="status">{report.map((r, i) => <p key={i}>{r}</p>)}
         <div className="row">{theme && <button type="button" className="primary" onClick={() => { void library.setTheme(theme).then(() => { say('已套用這包的音樂、音效和戰場'); setTheme(null); setReport([]); }).catch((e: unknown) => say(errorText(e))); }}>也套用這包的遊戲設定</button>}<button type="button" className="quiet" onClick={() => { setReport([]); setTheme(null); }}>知道了</button></div></div>}

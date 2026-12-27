@@ -8,7 +8,7 @@ import { GuestSession, HostSession, type Hooks } from '../net/session';
 import { makeEntrant, openMatch, whyBadEntrant } from '../net/setup';
 import { dataHash, type MatchMeta } from '../storage/SaveManager';
 import { useBattle } from './battleStore';
-import { useLibrary } from './libraryStore';
+import { reachable, useLibrary } from './libraryStore';
 import { go } from './router';
 import { coreDb, getSaves, useApp } from './store';
 
@@ -95,7 +95,7 @@ export const useOnline = create<OnlineState>((set, get) => {
   };
   const prepare = (name: string, deck: Deck): boolean => {
     closeAll();
-    const { db } = useApp.getState(), me = makeEntrant(name, deck, db, coreDb, useLibrary.getState().items), why = whyBadEntrant(me, coreDb);
+    const { db } = useApp.getState(), me = makeEntrant(name, deck, db, coreDb, reachable()), why = whyBadEntrant(me, coreDb);
     if (why) { set({ phase: 'idle', problem: why }); return false; }
     mine = me; return true;
   };

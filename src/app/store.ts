@@ -7,10 +7,10 @@ import type { Deck } from '../deck/DeckValidator';
 import { openStore } from '../storage/Database';
 import { SaveManager } from '../storage/SaveManager';
 import { loadSettings, saveSettings, type Settings } from '../storage/settings';
-import { buildPack, isPack, readPack } from '../media/pack';
-import { THEME_ID, type Theme } from '../media/types';
+import { buildPack, cardRefs, isPack, readPack } from '../media/pack';
+import { THEME_ID, type LibraryItem, type Theme } from '../media/types';
 import { useCardDb } from './cardDbStore';
-import { useLibrary } from './libraryStore';
+import { reachable, useLibrary } from './libraryStore';
 
 export const coreDb = loadBuiltinCards();
 /** 內建卡、同步來的卡、自製卡疊在一起；同代號時後面的為準 */
@@ -72,7 +72,7 @@ export const useApp = create<AppState>((set, get) => ({
   exportPack(name, cards) {
     const lib = useLibrary.getState();
     const theme = { id: THEME_ID, type: 'theme' as const, name: '我的主題', updatedAt: Date.now(), theme: lib.theme };
-    return JSON.stringify(buildPack(name, cards ?? get().customCards, cards ? lib.items : [...lib.items, theme], cards === null));
+    return JSON.stringify(buildPack(name, cards ?? get().customCards, cards ? reachable() : [...lib.items, theme, ...usedShared(get().customCards)], cards === null));
   },
   async importCards(text, kind) {
     const r = kind === 'json' ? importJson(text, get().db) : importCsv(text, get().db);
@@ -91,6 +91,10 @@ async function addCards(cards: CardDef[]): Promise<void> {
   const ids = new Set(cards.map((c) => c.id)), customCards = [...useApp.getState().customCards.filter((c) => !ids.has(c.id)), ...cards];
   useApp.setState({ customCards, db: merged(customCards) });
 }
-useCardDb.subscribe((now, was) => { if (now.cards !== was.cards) useApp.setState((s) => ({ db: merged(s.customCards) })); });
+/** 拿同步來的卡改成自己的之後，匯出時要帶上它用到、但不在自己作品庫裡的作品 */
+function usedShared(cards: CardDef[]): LibraryItem[] { const need = new Set(cards.flatMap(cardRefs)), mine = new Set(useLibrary.getState().items.map((i) => i.id)); return useLibrary.getState().shared.filter((i) => need.has(i.id) && !mine.has(i.id)); }
+useCardDb.subscribe((now, was) => {
+  if (now.items !== was.items) useLibrary.getState().share(now.items);
+  if (now.cards !== was.cards) useApp.setState((s) => ({ db: merged(s.customCards) })); });
 export const allDecks = (user: Deck[]): Deck[] => [...user, ...PRESET_DECKS];
 export const isPreset = (id: string): boolean => PRESET_DECKS.some((d) => d.id === id);

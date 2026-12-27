@@ -1,12 +1,15 @@
 import { fingerprint } from './hash';
-import { POOLS, type CardDb, type CardDbMeta, type PoolCounts, type SourceCard, type SyncHistory, type SyncReport } from './types';
+import { POOLS, type CardDb, type CardDbMeta, type PackedItem, type PoolCounts, type SourceCard, type SyncHistory, type SyncReport } from './types';
 
-export const DB_SCHEMA = 1;
+export const DB_SCHEMA = 2;
 export const MAX_HISTORY = 60;
 type Raw = Record<string, unknown>;
 export type MigrationStep = (db: Raw) => Raw;
-/** 舊格式升級：鍵是舊版本，回傳下一版的內容。只能往後加，不能改舊的。目前只有版本 1。 */
-const STEPS: Record<number, MigrationStep> = {};
+/** 舊格式升級：鍵是舊版本，回傳下一版的內容。只能往後加，不能改舊的。 */
+const STEPS: Record<number, MigrationStep> = {
+  // 版本 2 多了卡牌用到的作品
+  1: (db) => ({ ...db, items: [] }),
+};
 
 const isObj = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isText = (x: unknown, max: number, min = 0): boolean => typeof x === 'string' && x.length <= max && x.trim().length >= min;
@@ -60,17 +63,18 @@ export function checkCards(cards: readonly SourceCard[]): string[] {
   ];
 }
 /** 讀一份資料庫：升級、檢查；給了 meta 就連指紋一起比對。不合格就丟出錯誤。 */
-export function readDb(raw: unknown, meta?: Pick<CardDbMeta, 'version' | 'hash'>): CardDb {
-  if (meta && isObj(raw) && (raw.version !== meta.version || fingerprint(raw.cards) !== meta.hash)) throw new Error('下載的卡牌資料不完整，和版本資訊對不上');
+export function readDb(raw: unknown, meta?: Pick<CardDbMeta, 'version' | 'hash' | 'itemsHash'>): CardDb {
+  if (meta && isObj(raw) && (raw.version !== meta.version || fingerprint(raw.cards) !== meta.hash || fingerprint(raw.items ?? []) !== meta.itemsHash)) throw new Error('下載的卡牌資料不完整，和版本資訊對不上');
   const db = migrate(raw);
-  if (!isInt(db.version, 0, 1e9) || !Array.isArray(db.cards)) throw new Error('卡牌資料庫的格式不對');
+  if (!isInt(db.version, 0, 1e9) || !Array.isArray(db.cards) || !Array.isArray(db.items) || !db.items.every((i) => isObj(i) && typeof i.id === 'string')) throw new Error('卡牌資料庫的格式不對');
   const cards = db.cards as SourceCard[], bad = checkCards(cards);
   if (bad.length) throw new Error(`卡牌資料庫有 ${bad.length} 個問題：${bad.slice(0, 5).join('；')}`);
-  return { schemaVersion: DB_SCHEMA, version: db.version as number, cards };
+  return { schemaVersion: DB_SCHEMA, version: db.version as number, cards, items: db.items as PackedItem[] };
 }
 export function readMeta(raw: unknown): CardDbMeta {
   if (!isObj(raw) || !isInt(raw.version, 0, 1e9) || typeof raw.hash !== 'string' || !isObj(raw.source) || !isObj(raw.counts)) throw new Error('版本資訊的格式不對');
-  if (raw.schemaVersion !== DB_SCHEMA) throw new Error(`資料庫格式 ${String(raw.schemaVersion)} 和這個版本的遊戲不合，請先更新遊戲`);
+  if (raw.schemaVersion === 1) return { ...raw, schemaVersion: DB_SCHEMA, itemsHash: fingerprint([]) } as unknown as CardDbMeta;
+  if (raw.schemaVersion !== DB_SCHEMA || typeof raw.itemsHash !== 'string') throw new Error(`資料庫格式 ${String(raw.schemaVersion)} 和這個版本的遊戲不合，請先更新遊戲`);
   return raw as unknown as CardDbMeta;
 }
 export function readHistory(raw: unknown): SyncHistory {
@@ -83,8 +87,8 @@ export function countPools(cards: readonly SourceCard[]): PoolCounts {
 }
 export function metaOf(db: CardDb, r: SyncReport | null, source: CardDbMeta['source']): CardDbMeta {
   return {
-    schemaVersion: DB_SCHEMA, version: db.version, hash: fingerprint(db.cards), syncedAt: r?.at ?? null, source: r?.source ?? source,
+    schemaVersion: DB_SCHEMA, version: db.version, hash: fingerprint(db.cards), itemsHash: fingerprint(db.items), syncedAt: r?.at ?? null, source: r?.source ?? source,
     counts: countPools(db.cards), added: r?.added ?? 0, modified: r?.modified ?? 0, removed: r?.removed ?? 0,
   };
 }
-export const emptyDb = (): CardDb => ({ schemaVersion: DB_SCHEMA, version: 0, cards: [] });
+export const emptyDb = (): CardDb => ({ schemaVersion: DB_SCHEMA, version: 0, cards: [], items: [] });

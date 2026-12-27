@@ -82,4 +82,6 @@ catalog/*.json 或網址 → CardDataProvider → CardSyncService（讀完、換
 
 ## 格式版本
 
-資料庫格式目前是 1。改格式時把 `DB_SCHEMA` 加 1，並在 `cardDb.ts` 的 `STEPS` 加上升級步驟。瀏覽器的 IndexedDB 升到版本 4，多了 `carddb` 資料表，原本的資料不動。
+資料庫格式目前是 2：`items` 放卡牌用到的音效、特效和樣式，格式和作品包一樣，由 `sync/media.ts` 挑選和檢查，合計上限 10 MB。版本 1 會自動升級。遊戲裡這些作品放在 `libraryStore` 的 `shared`，不會混進自己的作品庫。
+
+改格式時把 `DB_SCHEMA` 加 1，並在 `cardDb.ts` 的 `STEPS` 加上升級步驟。瀏覽器的 IndexedDB 升到版本 4，多了 `carddb` 資料表，原本的資料不動。

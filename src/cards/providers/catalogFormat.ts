@@ -31,6 +31,8 @@ export function normalizeCatalogCard(raw: unknown): SourceCard {
     extra,
   };
 }
+/** 作品包附的作品；一般卡牌檔沒有 */
+export const mediaIn = (raw: unknown): unknown[] => (isObj(raw) && Array.isArray(raw.items) ? raw.items : []);
 /** 檔案或回應裡的卡牌清單；作品包、圖鑑匯出和 { cards } 都是同一種寫法 */
 export function cardsIn(raw: unknown, where: string): unknown[] {
   if (!isObj(raw) || !Array.isArray(raw.cards)) throw new Error(`${where}裡沒有 cards 清單`);
