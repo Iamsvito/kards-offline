@@ -1,6 +1,6 @@
 import history from '../../data/history/cards.json';
 import type { CardDef, CardFile, EffectAction, KeywordId, TargetRequirement } from './Card';
-import { isUnitType } from './Card';
+import { BUILTIN_SETS, isUnitType } from './Card';
 import { CardDatabase } from './CardDatabase';
 import { validateCard } from './CardValidator';
 import { TYPE_NAMES } from './labels';
@@ -40,7 +40,7 @@ function accept(cards: CardDef[], base: CardDatabase, notes: string[]): ImportRe
   for (const c of cards) {
     const label = c.name || c.id || '沒有名稱的卡';
     const why = validateCard(c, known);
-    if (base.has(c.id) && base.get(c.id).set === 'core') why.push('代號和內建卡牌重複');
+    if (base.has(c.id) && BUILTIN_SETS.includes(base.get(c.id).set)) why.push('代號和內建卡牌重複');
     if (seen.has(c.id)) why.push('檔案裡有重複的代號');
     seen.add(c.id);
     if (why.length) errors.push(`「${label}」沒有匯入：${why.join('、')}`); else ok.push(c);

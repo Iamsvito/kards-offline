@@ -1,6 +1,6 @@
 import { tryCounter } from '../effects/Countermeasures';
 import type { Battle, View } from './Battle';
-import { locate, type Unit } from './GameState';
+import { isPinned, locate, type Unit } from './GameState';
 import { enterFront, frontOpenFor, loseOnAct, removeUnit } from './mutations';
 import { opCostOf } from './stats';
 
@@ -8,6 +8,7 @@ import { opCostOf } from './stats';
 export function moveBlock(v: View, u: Unit): string | null {
   if (locate(v.s, u.uid)?.line === 'front') return '已經在前線，單位不能自己退回支援線';
   if (u.sick) return '剛部署，下個回合才能行動';
+  if (isPinned(v.s, u)) return '被壓制，暫時不能移動和攻擊';
   if (u.moved) return '這回合已經移動過';
   if (u.attacks > 0 && u.type !== 'tank') return '這回合已經攻擊過';
   const cost = opCostOf(v, u);

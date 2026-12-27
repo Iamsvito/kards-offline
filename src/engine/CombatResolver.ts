@@ -1,7 +1,7 @@
 import type { LineName } from '../cards/Card';
 import { tryCounter } from '../effects/Countermeasures';
 import type { Battle, View } from './Battle';
-import { defenseOf, hqOwner, locate, other, type GameState, type Ref, type Unit } from './GameState';
+import { defenseOf, hqOwner, isPinned, locate, other, type GameState, type Ref, type Unit } from './GameState';
 import { hasMechanic } from './keywords';
 import { dealDamage, loseOnAct, sweepDeaths } from './mutations';
 import { attackOf, maxAttacksOf, opCostOf } from './stats';
@@ -14,6 +14,7 @@ export const isGround = (u: Unit): boolean => u.type === 'infantry' || u.type ==
 export function attackBlock(v: View, u: Unit): string | null {
   if (attackOf(v, u) <= 0) return '攻擊力是 0，不能攻擊';
   if (u.sick) return '剛部署，下個回合才能行動';
+  if (isPinned(v.s, u)) return '被壓制，暫時不能移動和攻擊';
   if (u.moved && u.type !== 'tank') return '這回合已經移動過';
   if (u.attacks >= maxAttacksOf(u)) return '這回合已經攻擊過';
   const cost = opCostOf(v, u);

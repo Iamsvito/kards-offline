@@ -1,7 +1,8 @@
 import type { CardDef } from '../../cards/Card';
+import { silhouette } from './silhouettes';
 
 /**
- * 佔位插圖：在一小塊等高線地圖上畫兵種的剪影。全部是程式畫的原創圖形，
+ * 佔位插圖：在一小塊等高線地圖上畫剪影。有自己剪影的卡用自己的（silhouettes.tsx），其他用兵種的。全部是程式畫的原創圖形，
  * 等高線由卡牌代號決定，所以每張卡的底圖都不一樣。
  */
 const SHAPES: Record<CardDef['type'], React.ReactNode> = {
@@ -28,7 +29,7 @@ export function CardArt({ card }: { card: CardDef }) {
   return (
     <svg className="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <g className="art-lines">{contours(card.id).map((d) => <path key={d} d={d} />)}</g>
-      <g className="art-shape" fill="currentColor">{SHAPES[card.type]}</g>
+      <g className="art-shape" fill="currentColor">{silhouette(card.id) ?? SHAPES[card.type]}</g>
     </svg>
   );
 }

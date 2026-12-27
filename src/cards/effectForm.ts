@@ -14,7 +14,7 @@ export const TRIGGER_NAMES: Record<Trigger, string> = {
 };
 export const ACTION_NAMES: Record<ActionName, string> = {
   DAMAGE: '造成傷害', HEAL: '回復防禦', BUFF: '變強', DEBUFF: '變弱', DRAW: '抽牌', DISCARD: '棄牌', DESTROY: '擊毀', SUMMON: '叫出單位', TRANSFORM: '變身', RETURN_TO_HAND: '回到手牌',
-  ADD_KREDIT: '多給補給', REDUCE_COST: '卡牌變便宜', COPY: '複製到手牌', RANDOM_EFFECT: '隨機發生一種', SET_KEYWORD: '獲得能力', REMOVE_KEYWORD: '失去能力', READY: '可以再行動', CANCEL: '取消這次行動',
+  ADD_KREDIT: '多給補給', REDUCE_COST: '卡牌變便宜', COPY: '複製到手牌', RANDOM_EFFECT: '隨機發生一種', SET_KEYWORD: '獲得能力', REMOVE_KEYWORD: '失去能力', READY: '可以再行動', SUPPRESS: '壓制（暫時不能行動）', RETREAT: '後撤到支援線', CANCEL: '取消這次行動',
 };
 const UNIT_TRIGGERS: Trigger[] = ['ON_DEPLOY', 'ON_ATTACK', 'ON_DEFEND', 'ON_DEATH', 'ON_MOVE', 'ON_DAMAGE', 'ON_TURN_START', 'ON_TURN_END', 'ON_ORDER_PLAYED', 'ON_UNIT_DESTROYED', 'ON_FRONTLINE_CAPTURE', 'PASSIVE', 'DELAYED'];
 export const triggersFor = (t: CardType): Trigger[] => (t === 'order' ? ['ON_PLAY', 'DELAYED'] : t === 'countermeasure' ? ['ON_COUNTER'] : UNIT_TRIGGERS);
@@ -32,7 +32,8 @@ export function actionsFor(spot: FormSpot): ActionName[] {
 }
 export function targetKinds(action: ActionName, { card, trigger }: FormSpot): EffectTarget['kind'][] {
   return (getHandler(action).targets ?? []).filter((k) =>
-    trigger === 'PASSIVE' ? k === 'all'
+    trigger === 'PASSIVE' ? k === 'all' || (k === 'adjacent' && action === 'BUFF')
+      : k === 'adjacent' ? isUnitType(card.type) && trigger !== 'DELAYED' && trigger !== 'ON_DEATH'
       : k === 'chosen' ? trigger === 'ON_PLAY' || trigger === 'ON_DEPLOY'
         : k === 'self' ? isUnitType(card.type) && trigger !== 'DELAYED'
           : k === 'eventSource' || k === 'eventTarget' ? EVENT_UNIT.includes(trigger) && !(k === 'eventTarget' && card.type === 'countermeasure') : true);
@@ -47,7 +48,7 @@ export function makeAction(action: ActionName, spot: FormSpot, summon = 'tk_res'
   const a: EffectAction = { action }, need = getHandler(action).required, kinds = targetKinds(action, spot);
   const passive = spot.trigger === 'PASSIVE';
   if (need.includes('target') || (passive && action === 'REDUCE_COST')) {
-    const kind = (['chosen', 'eventSource', 'random', 'all', 'self'] as const).find((k) => kinds.includes(k)) ?? kinds[0];
+    const kind = (['chosen', 'eventSource', 'random', 'all', 'self', 'adjacent'] as const).find((k) => kinds.includes(k)) ?? kinds[0];
     if (kind) a.target = makeTarget(kind, action);
   }
   if (passive && action === 'REDUCE_COST') a.target = { kind: 'all', side: 'friendly' };
@@ -113,7 +114,7 @@ function defaultRequirement(effects: EffectDef[]): TargetRequirement {
   return { side: first && HELPS.includes(first.action) ? 'friendly' : 'enemy' };
 }
 export const CONDITION_NAMES: Record<Condition['type'], string> = {
-  CONTROLS_FRONT: '我控制前線', HQ_AT_MOST: '我的總部防禦不超過', FRIENDLY_UNITS_AT_LEAST: '我的單位至少有', MAX_KREDIT_AT_LEAST: '我的補給上限至少', HAND_AT_MOST: '我的手牌不超過',
+  CONTROLS_FRONT: '我控制前線', ENEMY_CONTROLS_FRONT: '敵人控制前線', FEWER_UNITS: '我的單位比較少', LOWER_HQ: '我的總部防禦比較低', HQ_AT_MOST: '我的總部防禦不超過', FRIENDLY_UNITS_AT_LEAST: '我的單位至少有', MAX_KREDIT_AT_LEAST: '我的補給上限至少', HAND_AT_MOST: '我的手牌不超過',
 };
 export const COUNTER_NAMES: Record<CounterRequirement['on'], string> = { ATTACK: '敵人攻擊', ORDER: '敵人打出指令', DEPLOY: '敵人部署單位', MOVE: '敵人移動到前線' };
 
@@ -128,11 +129,14 @@ export const RECIPES: Recipe[] = [
   { name: '被擊毀時大爆炸', for: 'unit', effect: { trigger: 'ON_DEATH', actions: [{ action: 'DAMAGE', target: { kind: 'all', side: 'enemy' }, amount: 1 }] } },
   { name: '每次攻擊都變更強', for: 'unit', effect: { trigger: 'ON_ATTACK', actions: [{ action: 'BUFF', target: self, attack: 1, defense: 0 }] } },
   { name: '每回合修理總部', for: 'unit', effect: { trigger: 'ON_TURN_END', actions: [{ action: 'HEAL', target: { kind: 'hq', side: 'friendly' }, amount: 1 }] } },
+  { name: '讓敵人暫時不能動', for: 'unit', target: { side: 'enemy' }, effect: { trigger: 'ON_DEPLOY', actions: [{ action: 'SUPPRESS', target: chosen }] } },
+  { name: '旁邊的隊友攻擊加 1', for: 'unit', effect: { trigger: 'PASSIVE', actions: [{ action: 'BUFF', target: { kind: 'adjacent' }, attack: 1, defense: 0 }] } },
   { name: '在場時隊友攻擊加 1', for: 'unit', effect: { trigger: 'PASSIVE', actions: [{ action: 'BUFF', target: { kind: 'all', side: 'friendly', filter: { excludeSelf: true } }, attack: 1, defense: 0 }] } },
   { name: '打一個敵人', for: 'order', target: { side: 'enemy' }, effect: { trigger: 'ON_PLAY', actions: [{ action: 'DAMAGE', target: chosen, amount: 3 }] } },
   { name: '打全部敵人', for: 'order', effect: { trigger: 'ON_PLAY', actions: [{ action: 'DAMAGE', target: { kind: 'all', side: 'enemy' }, amount: 1 }] } },
   { name: '抽兩張牌', for: 'order', effect: { trigger: 'ON_PLAY', actions: [{ action: 'DRAW', count: 2 }] } },
   { name: '讓隊友變強', for: 'order', target: { side: 'friendly' }, effect: { trigger: 'ON_PLAY', actions: [{ action: 'BUFF', target: chosen, attack: 2, defense: 2 }] } },
+  { name: '讓敵人暫時不能動', for: 'order', target: { side: 'enemy' }, effect: { trigger: 'ON_PLAY', actions: [{ action: 'SUPPRESS', target: chosen }] } },
   { name: '把敵人送回手牌', for: 'order', target: { side: 'enemy' }, effect: { trigger: 'ON_PLAY', actions: [{ action: 'RETURN_TO_HAND', target: chosen }] } },
   { name: '抽籤，隨便來一種', for: 'order', effect: { trigger: 'ON_PLAY', actions: [{ action: 'RANDOM_EFFECT', options: [[{ action: 'DRAW', count: 2 }], [{ action: 'DAMAGE', target: { kind: 'random', side: 'enemy', count: 1 }, amount: 4 }], [{ action: 'ADD_KREDIT', amount: 3 }]] }] } },
   { name: '擋下攻擊', for: 'countermeasure', counter: { on: 'ATTACK' }, effect: { trigger: 'ON_COUNTER', actions: [{ action: 'CANCEL' }] } },

@@ -30,8 +30,12 @@
 
 - `DATA_READY`：只有資料，效果沒做完。不能放進牌組。
 - `EFFECT_IMPLEMENTED`：效果能執行，沒有專屬測試。匯入的卡最高到這裡。
-- `TESTED`：自動測試真的在引擎裡打出過，並確認效果有發動。內建 163 張都是這個狀態。
+- `TESTED`：自動測試真的在引擎裡打出過，並確認效果有發動。內建 263 張都是這個狀態。
 - `VERIFIED`：人工確認過。目前沒有卡標這個。
+
+## 內建卡的檔案
+
+基本系列（`set` 是 `core`）在 `data/cards/<國家>.json`，增援系列（`reinforce`）在 `data/cards/<國家>-2.json`。內建系列的代號列在 `Card.ts` 的 `BUILTIN_SETS`，匯入和同步的卡不能用。增援系列的剪影參數在 `data/art/silhouettes.json`，畫法在 `src/components/Card/silhouettes.tsx`；沒有登記的卡用兵種的共用剪影。
 
 ## 匯入
 

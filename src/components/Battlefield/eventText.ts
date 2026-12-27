@@ -39,6 +39,8 @@ export function eventText(e: GameEvent, db: CardDatabase, viewer: PlayerId, reve
     case 'DELAY_SET': return `${name(e.cardId)}會在 ${n} 個回合後發動`;
     case 'DELAY_FIRED': return `${name(e.cardId)}發動`;
     case 'LOOP_GUARD': return '連鎖太長，已經停止';
+    case 'SUPPRESSED': return `${who}${name(e.targetCardId)}被壓制`;
+    case 'RETREAT': return `${who}${name(e.targetCardId)}後撤到支援線`;
     case 'GAME_START': case 'TURN_END': case 'READY': case 'COST_REDUCED': case 'GAME_OVER': return null;
   }
 }

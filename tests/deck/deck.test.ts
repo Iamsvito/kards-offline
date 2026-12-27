@@ -42,7 +42,7 @@ describe('牌組', () => {
   it('搜尋、篩選、排序', () => {
     expect(queryCards(core, { nations: ['france'] }).every((c) => c.nation === 'france')).toBe(true);
     expect(queryCards(core, { text: '重甲' }).some((c) => c.id === 'de_tiger')).toBe(true);
-    expect(queryCards(core, { types: ['countermeasure'] })).toHaveLength(10);
+    expect(queryCards(core, { types: ['countermeasure'] })).toHaveLength(core.all().filter((c) => c.type === 'countermeasure').length);
     const costs = queryCards(core, { sort: 'cost' }).map((c) => c.cost);
     expect(costs).toEqual([...costs].sort((a, b) => a - b));
     expect(queryCards(core, { cost: 7 }).every((c) => c.cost >= 7)).toBe(true);

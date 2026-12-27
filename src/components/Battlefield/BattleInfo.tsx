@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import type { CardDatabase } from '../../cards/CardDatabase';
 import { guardsOf, interceptorsOf } from '../../engine/CombatResolver';
-import { defenseOf, hqOwner, locate, type GameState, type PlayerId, type Unit } from '../../engine/GameState';
+import { defenseOf, hqOwner, isPinned, locate, type GameState, type PlayerId, type Unit } from '../../engine/GameState';
 import { allKeywords } from '../../engine/keywords';
 import { getHq } from '../../engine/rules';
 import { attackOf, cardCostOf, maxAttacksOf, opCostOf } from '../../engine/stats';
@@ -27,6 +27,7 @@ function UnitState({ u, s, db }: { u: Unit; s: GameState; db: CardDatabase }) {
       {gained.map((k) => <p key={k.id}><strong>獲得「{k.name}」</strong>　{k.text.replace('N', String(u.keywords[k.id]))}</p>)}
       {lost.length > 0 && <p>已失去{lost.map((k) => `「${k.name}」`).join('')}</p>}
       <Protection s={s} db={db} target={u.uid} guards={guards} />
+      {isPinned(s, u) && <p>被壓制：第 {u.pinned} 回合結束前不能移動和攻擊，還是會反擊和守備</p>}
       {status && <p>{status}</p>}
     </div>
   );

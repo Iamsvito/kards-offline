@@ -26,8 +26,20 @@ export const statActions: ActionTable = {
       for (const t of targets()) {
         const u = locate(b.s, t)?.unit;
         if (!u) continue;
-        u.sick = false; u.moved = false; u.attacks = 0;
+        u.sick = false; u.moved = false; u.attacks = 0; u.pinned = 0;
         b.bus.emit({ type: 'READY', player: u.owner, target: t, targetCardId: u.cardId });
+      }
+    },
+  },
+  /** 壓制：到擁有者的下個回合結束前，不能移動和攻擊；照樣會反擊、守備和攔截 */
+  SUPPRESS: {
+    required: ['target'], targets: [...UNIT_TARGETS],
+    run: (b, _a, _ctx, targets) => {
+      for (const t of targets()) {
+        const u = locate(b.s, t)?.unit;
+        if (!u) continue;
+        u.pinned = Math.max(u.pinned, b.s.turn + (u.owner === b.s.active ? 2 : 1));
+        b.bus.emit({ type: 'SUPPRESSED', player: u.owner, target: t, targetCardId: u.cardId });
       }
     },
   },

@@ -8,6 +8,7 @@
 - `tests/storage/media.test.ts`、`workshop.test.ts`：作品檢查、作品包、音效和特效的挑選、隨機作品
 - `tests/e2e/workshop.spec.ts`：畫卡到開打、草稿、整包匯出再匯入
 - `tests/sync`、`tests/storage/carddb.test.ts`、`tests/e2e/carddb.spec.ts`：分頁、重試、壞資料、重複、差異、還原、升級、效果對應、斷網
+- `tests/engine/newcards.test.ts`：增援系列每國 20 張、剪影不重複、全部新卡組成的牌組亂打 100 場
 - `tests/deck`：牌組限制、編輯、代碼、搜尋
 - `tests/ai`：四種難度打完整場、不偷看、致命一擊、難度高低有差
 - `tests/storage`：資料庫升級、存檔、損壞救援、舊存檔、匯入卡重播

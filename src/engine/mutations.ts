@@ -1,4 +1,4 @@
-import { isUnitType, type KeywordId, type LineName } from '../cards/Card';
+import { isUnitType, type CardType, type KeywordId, type LineName } from '../cards/Card';
 import type { Battle } from './Battle';
 import { defenseOf, hqOwner, locate, other, type CardInstance, type PlayerId, type Ref, type Unit } from './GameState';
 import { hasMechanic, MECHANICS, mechanicsOf } from './keywords';
@@ -15,7 +15,7 @@ export function buildUnit(b: Battle, cardId: string, owner: PlayerId, uid: strin
   if (!isUnitType(c.type)) throw new Error(`${cardId} 不是單位卡`);
   const u: Unit = {
     uid, cardId, owner, type: c.type, nation: c.nation, attack: c.attack ?? 0, tempAttack: 0, maxDefense: c.defense ?? 1, damage: 0,
-    opCost: c.opCost ?? 0, keywords: { ...c.keywords }, sick: true, moved: false, attacks: 0, ambushTurn: 0, entrenched: false, used: {},
+    opCost: c.opCost ?? 0, keywords: { ...c.keywords }, sick: true, moved: false, attacks: 0, pinned: 0, ambushTurn: 0, entrenched: false, used: {},
   };
   for (const { id, m } of mechanicsOf(u)) if (m.excludes && u.keywords[m.excludes]) delete u.keywords[id];
   u.sick = !hasMechanic(u, 'actsOnDeploy');
@@ -148,6 +148,16 @@ export function drawCards(b: Battle, p: PlayerId, count: number): void {
       pl.hand.push(c);
       b.bus.emit({ type: 'DRAW', player: p, cardId: c.cardId });
     }
+  }
+}
+/** 從牌庫上面往下找，抽指定種類的卡。找不到就不抽，也不算牌庫抽空。 */
+export function drawType(b: Battle, p: PlayerId, type: CardType, count: number): void {
+  const pl = b.s.players[p];
+  for (let i = 0; i < count; i++) {
+    const at = pl.deck.findIndex((c) => b.db.get(c.cardId).type === type);
+    if (at < 0) return;
+    pl.deck.unshift(...pl.deck.splice(at, 1));
+    drawCards(b, p, 1);
   }
 }
 export function discardUnitCard(b: Battle, u: Unit): void {

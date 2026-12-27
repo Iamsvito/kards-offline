@@ -16,14 +16,22 @@
 | ON_DEPLOY、ON_ATTACK、ON_DEFEND、ON_DAMAGE、ON_MOVE、ON_DEATH | 自己部署、攻擊、被攻擊、受傷、移動、被擊毀 |
 | ON_TURN_START、ON_TURN_END、ON_ORDER_PLAYED、ON_FRONTLINE_CAPTURE | 預設看自己這一方，可以用 `scope` 改成 enemy 或 any |
 | ON_UNIT_DESTROYED | 預設任何一方，可以用 `scope` 限定 |
-| PASSIVE | 在場時持續有效。只支援友方攻擊加成和降低部署費用 |
+| PASSIVE | 在場時持續有效。只支援友方（全部或相鄰）攻擊加成和降低部署費用 |
 | DELAYED | 過 `delay` 個自己的回合後，在回合開始發動 |
 
 ## 動作
 
-DAMAGE、HEAL、BUFF、DEBUFF、DRAW、DISCARD、DESTROY、SUMMON、TRANSFORM、RETURN_TO_HAND、ADD_KREDIT、REDUCE_COST、COPY、RANDOM_EFFECT、SET_KEYWORD、REMOVE_KEYWORD，以及規格外加的 READY（可再行動）和 CANCEL（反制取消行動）。
+DAMAGE、HEAL、BUFF、DEBUFF、DRAW、DISCARD、DESTROY、SUMMON、TRANSFORM、RETURN_TO_HAND、ADD_KREDIT、REDUCE_COST、COPY、RANDOM_EFFECT、SET_KEYWORD、REMOVE_KEYWORD，以及規格外加的 READY（可再行動）、SUPPRESS（壓制）、RETREAT（後撤）和 CANCEL（反制取消行動）。
 
-目標種類：`chosen`（玩家選的）、`self`、`eventSource`、`eventTarget`、`hq`、`all`、`random`。
+- SUPPRESS：到擁有者的下個回合結束前不能移動和攻擊，照樣會反擊、守備和攔截。在擁有者自己的回合被壓制時，這回合剩下的時間也不能動。READY 會解除。
+- RETREAT：從前線退回自己支援線的最右邊；支援線滿了就留在原地。不算移動，不觸發 ON_MOVE。
+- DRAW 可以加 `cardType`，從牌庫上面往下找那種卡。找不到就不抽，也不算牌庫抽空。
+
+目標種類：`chosen`（玩家選的）、`self`、`eventSource`、`eventTarget`、`adjacent`（同一條線上緊鄰自己左右的友軍，隔著總部不算）、`hq`、`all`、`random`。
+
+## 條件
+
+CONTROLS_FRONT、ENEMY_CONTROLS_FRONT、FEWER_UNITS（單位比對手少）、LOWER_HQ（總部防禦比對手低）、HQ_AT_MOST、FRIENDLY_UNITS_AT_LEAST、MAX_KREDIT_AT_LEAST、HAND_AT_MOST。
 
 ## 順序
 

@@ -13,7 +13,7 @@ export interface PlannerOptions {
 }
 /** 局面指紋：不同順序走到同一個局面只留一個 */
 const key = (s: GameState): string => {
-  const u = (x: GameState['front']['units']): string => x.map((c) => `${c.uid}${c.damage}/${c.attack}${c.tempAttack}${c.moved ? 'm' : ''}${c.attacks}`).sort().join();
+  const u = (x: GameState['front']['units']): string => x.map((c) => `${c.uid}${c.damage}/${c.attack}${c.tempAttack}${c.moved ? 'm' : ''}${c.attacks}${c.pinned ? `p${c.pinned}` : ''}`).sort().join();
   return s.players.map((p) => `${p.hq}|${p.kredit}|${p.hand.length}|${p.hand.filter((c) => c.paid !== undefined).length}|${u(p.support)}`).join('#') + u(s.front.units) + String(s.front.owner);
 };
 

@@ -1,4 +1,4 @@
-import { CARD_TYPES, isUnitType, RARITIES, type CardDef, type CardType, type EffectAction, type KeywordMap, type Rarity } from '../Card';
+import { BUILTIN_SETS, CARD_TYPES, isUnitType, RARITIES, type CardDef, type CardType, type EffectAction, type KeywordMap, type Rarity } from '../Card';
 import type { CardDatabase } from '../CardDatabase';
 import { validateCard } from '../CardValidator';
 import { isKeyword } from '../../engine/keywords';
@@ -66,7 +66,7 @@ function draft(c: SourceCard, map: EffectMapping | undefined, ids: ReadonlySet<s
   if (!nations.has(c.nation)) missing.push(`遊戲沒有國家「${c.nation}」`);
   if (!(CARD_TYPES as readonly string[]).includes(type)) missing.push(`遊戲沒有兵種「${c.type}」`);
   if (!(RARITIES as readonly string[]).includes(c.rarity)) missing.push(`遊戲沒有稀有度「${c.rarity}」`);
-  if (c.expansion === 'core') missing.push('系列代號 core 保留給內建卡');
+  if (BUILTIN_SETS.includes(c.expansion)) missing.push(`系列代號 ${c.expansion} 保留給內建卡`);
   if (missing.length) return no(missing);
 
   const keywords: KeywordMap = {};

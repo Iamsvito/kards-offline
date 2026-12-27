@@ -1,10 +1,11 @@
 import type { CardDatabase } from '../cards/CardDatabase';
-import { isUnitType } from '../cards/Card';
+import { isUnitType, type LineName } from '../cards/Card';
 import { deployLineOf, validateAction } from '../engine/ActionValidator';
 import { locate, other, type GameAction, type GameState, type PlayerId } from '../engine/GameState';
-import { balancedSlot, guardSlot } from '../engine/placement';
+import { applyAction } from '../engine/GameEngine';
+import { balancedSlot, guardSlot, lineLength } from '../engine/placement';
 import { hashSeed, nextRandom } from '../engine/rng';
-import { counterGuess } from './ActionEvaluator';
+import { counterGuess, evaluate } from './ActionEvaluator';
 import { beliefOf } from './Belief';
 import { greedy } from './strategies/greedy';
 import { planner } from './strategies/planner';
@@ -38,10 +39,21 @@ export class AIController {
     const v = { s, db: this.db };
     if (a.type === 'PLAY_CARD') {
       const c = s.players[this.player].hand.find((x) => x.uid === a.uid), def = c && this.db.get(c.cardId);
+      if (def && JSON.stringify(def.effects ?? []).includes('"adjacent"')) return this.besideFriends(s, a, deployLineOf(v, this.player, def));
       return def && isUnitType(def.type) ? { ...a, at: (def.keywords?.guard ? guardSlot : balancedSlot)(s, this.player, deployLineOf(v, this.player, def)) } : a;
     }
     const u = a.type === 'MOVE' ? locate(s, a.uid)?.unit : undefined;
     return a.type === 'MOVE' && u ? { ...a, at: (u.keywords.guard ? guardSlot : balancedSlot)(s, this.player, 'front') } : a;
+  }
+  /** 會影響相鄰友軍的卡：每個位置試一次，選局面最好的 */
+  private besideFriends(s: GameState, a: Extract<GameAction, { type: 'PLAY_CARD' }>, line: LineName): GameAction {
+    const belief = beliefOf(s, this.player, this.db, this.seed);
+    let best: GameAction = { ...a, at: balancedSlot(s, this.player, line) }, top = -Infinity;
+    for (let at = 0; at <= lineLength(s, this.player, line); at++) {
+      const r = applyAction(belief, { ...a, at }, this.db), score = evaluate({ s: r.state, db: this.db }, this.player);
+      if (r.ok && score > top) { top = score; best = { ...a, at }; }
+    }
+    return best;
   }
   next(s: GameState): GameAction {
     if (s.phase === 'mulligan') return this.mulligan(s);

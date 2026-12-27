@@ -2,7 +2,7 @@ import type { Condition, EffectAction, EffectDef } from '../cards/Card';
 import type { CardDatabase } from '../cards/CardDatabase';
 import type { Battle, EffectContext } from '../engine/Battle';
 import { EventBus } from '../engine/EventBus';
-import { locate, unitsOf, type GameState, type PlayerId } from '../engine/GameState';
+import { locate, other, unitsOf, type GameState, type PlayerId } from '../engine/GameState';
 import { sweepDeaths } from '../engine/mutations';
 import { RULES } from '../engine/rules';
 import { checkHq } from '../engine/WinCondition';
@@ -15,6 +15,9 @@ export function conditionMet(s: GameState, owner: PlayerId, c: Condition | undef
   const p = s.players[owner];
   switch (c.type) {
     case 'CONTROLS_FRONT': return s.front.owner === owner;
+    case 'ENEMY_CONTROLS_FRONT': return s.front.owner === other(owner);
+    case 'FEWER_UNITS': return unitsOf(s, owner).length < unitsOf(s, other(owner)).length;
+    case 'LOWER_HQ': return p.hq < s.players[other(owner)].hq;
     case 'HQ_AT_MOST': return p.hq <= c.amount;
     case 'FRIENDLY_UNITS_AT_LEAST': return unitsOf(s, owner).length >= c.amount;
     case 'MAX_KREDIT_AT_LEAST': return p.maxKredit >= c.amount;

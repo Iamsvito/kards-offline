@@ -1,6 +1,7 @@
 import type { EffectTarget, TargetFilter, TargetRequirement, Side } from '../cards/Card';
 import type { EffectContext, View } from '../engine/Battle';
 import { allUnits, hqRef, locate, other, unitsOf, type PlayerId, type Ref, type Unit, defenseOf } from '../engine/GameState';
+import { adjacentTo } from '../engine/placement';
 import { sample } from '../engine/rng';
 
 export function matchesFilter(v: View, u: Unit, f: TargetFilter | undefined, selfUid?: string): boolean {
@@ -40,6 +41,7 @@ export function resolveTargets(v: View, t: EffectTarget, ctx: EffectContext): Re
     case 'self': return single(ctx.self?.uid);
     case 'eventSource': return single(ctx.eventSource);
     case 'eventTarget': return single(ctx.eventTarget);
+    case 'adjacent': return ctx.self ? adjacentTo(v.s, ctx.self.uid) : [];
     case 'hq': return [hqRef(t.side === 'friendly' ? ctx.owner : other(ctx.owner))];
     case 'all': case 'random': {
       const found = pool(v, ctx.owner, t.side).filter((u) => alive(u) && matchesFilter(v, u, t.filter, ctx.self?.uid));

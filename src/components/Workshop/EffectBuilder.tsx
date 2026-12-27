@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useApp } from '../../app/store';
-import { isUnitType, KEYWORD_IDS, UNIT_TYPES, type ActionName, type CardDef, type Condition, type EffectAction, type EffectDef, type EffectTarget, type KeywordId, type Side, type TargetFilter, type TargetRequirement, type Trigger } from '../../cards/Card';
+import { CARD_TYPES, isUnitType, KEYWORD_IDS, UNIT_TYPES, type ActionName, type CardDef, type CardType, type Condition, type EffectAction, type EffectDef, type EffectTarget, type KeywordId, type Side, type TargetFilter, type TargetRequirement, type Trigger } from '../../cards/Card';
 import { ACTION_NAMES, actionsFor, applyRecipe, CONDITION_NAMES, COUNTER_NAMES, fitEffect, makeAction, makeEffect, makeTarget, RECIPES, SCOPED, targetKinds, triggersFor, TRIGGER_NAMES, type FormSpot } from '../../cards/effectForm';
 import { TYPE_NAMES } from '../../cards/labels';
 import { getHandler } from '../../effects/EffectRegistry';
 import { keywordInfo } from '../../engine/keywords';
 import { Chips, Select, Stepper } from './fields';
 
-const KIND_NAMES: Record<EffectTarget['kind'], string> = { chosen: '我選的那個', self: '自己', eventSource: '引發的單位', eventTarget: '被攻擊的目標', hq: '總部', all: '全部', random: '隨機幾個' };
+const KIND_NAMES: Record<EffectTarget['kind'], string> = { chosen: '我選的那個', self: '自己', eventSource: '引發的單位', eventTarget: '被攻擊的目標', adjacent: '旁邊的隊友', hq: '總部', all: '全部', random: '隨機幾個' };
 const SIDES: ReadonlyArray<readonly [Side, string]> = [['enemy', '敵人'], ['friendly', '我方'], ['any', '雙方']];
 const TWO: ReadonlyArray<readonly ['enemy' | 'friendly', string]> = [['enemy', '敵人'], ['friendly', '我方']];
 const KEYWORDS = KEYWORD_IDS.map((k) => [k, keywordInfo(k).name] as const);
@@ -42,6 +42,7 @@ function ActionFields({ a, spot, onChange, onRemove }: { a: EffectAction; spot: 
         {t?.kind === 'hq' && <Select label="哪邊的總部" value={t.side} options={TWO} onChange={(side) => set({ target: { ...t, side } })} />}
         {(t?.kind === 'all' || t?.kind === 'random') && !passive && <Select label="哪一邊" value={t.side} options={SIDES} onChange={(side) => set({ target: { ...t, side } })} />}
         {t?.kind === 'random' && <Stepper label="幾個" value={t.count} min={1} max={9} onChange={(count) => set({ target: { ...t, count } })} />}
+        {has('cardType') && <Select<CardType | ''> label="哪種牌" value={a.cardType ?? ''} options={[['', '都可以'], ...CARD_TYPES.map((x) => [x, TYPE_NAMES[x]] as const)]} onChange={(cardType) => { const { cardType: _, ...rest } = a; onChange(cardType ? { ...rest, cardType } : rest); }} />}
         {has('side') && !t && <Select label="誰" value={a.side ?? 'friendly'} options={[['friendly', '我'], ['enemy', '對手']]} onChange={(side) => set({ side })} />}
         {has('amount') && <Stepper label="多少" value={a.amount ?? 1} min={1} max={99} onChange={(amount) => set({ amount })} />}
         {has('count') && <Stepper label="幾張／幾個" value={a.count ?? 1} min={1} max={9} onChange={(count) => set({ count })} />}
@@ -74,7 +75,7 @@ function ActionList({ actions, spot, onChange }: { actions: EffectAction[]; spot
     </>
   );
 }
-const AMOUNTS: Record<Condition['type'], number> = { CONTROLS_FRONT: 0, HQ_AT_MOST: 10, FRIENDLY_UNITS_AT_LEAST: 3, MAX_KREDIT_AT_LEAST: 8, HAND_AT_MOST: 2 };
+const AMOUNTS: Record<Condition['type'], number> = { CONTROLS_FRONT: 0, ENEMY_CONTROLS_FRONT: 0, FEWER_UNITS: 0, LOWER_HQ: 0, HQ_AT_MOST: 10, FRIENDLY_UNITS_AT_LEAST: 3, MAX_KREDIT_AT_LEAST: 8, HAND_AT_MOST: 2 };
 function EffectCard({ card, e, index, onChange, onRemove }: { card: CardDef; e: EffectDef; index: number; onChange(e: EffectDef): void; onRemove(): void }) {
   const drop = (k: keyof EffectDef): EffectDef => { const o = { ...e }; delete o[k]; return o; };
   const list = triggersFor(card.type);
@@ -84,7 +85,7 @@ function EffectCard({ card, e, index, onChange, onRemove }: { card: CardDef; e: 
         {list.length > 1 && <Select<Trigger> label="什麼時候" value={e.trigger} options={list.map((x) => [x, TRIGGER_NAMES[x]] as const)} onChange={(trigger) => onChange(fitEffect({ ...drop('scope'), trigger }, card))} />}
         {e.trigger === 'DELAYED' && <Stepper label="過幾個回合" value={e.delay ?? 1} min={1} max={20} onChange={(delay) => onChange({ ...e, delay })} />}
         {SCOPED.includes(e.trigger) && <Select<Side | ''> label="誰的" value={e.scope ?? ''} options={[['', '平常的'], ...SIDES]} onChange={(s) => onChange(s ? { ...e, scope: s } : drop('scope'))} />}
-        {e.trigger !== 'PASSIVE' && <Select<Condition['type'] | ''> label="條件" value={e.condition?.type ?? ''} options={[['', '沒有條件'], ...Object.entries(CONDITION_NAMES) as Array<[Condition['type'], string]>]} onChange={(t) => onChange(t ? { ...e, condition: (t === 'CONTROLS_FRONT' ? { type: t } : { type: t, amount: AMOUNTS[t] }) as Condition } : drop('condition'))} />}
+        {e.trigger !== 'PASSIVE' && <Select<Condition['type'] | ''> label="條件" value={e.condition?.type ?? ''} options={[['', '沒有條件'], ...Object.entries(CONDITION_NAMES) as Array<[Condition['type'], string]>]} onChange={(t) => onChange(t ? { ...e, condition: (AMOUNTS[t] === 0 ? { type: t } : { type: t, amount: AMOUNTS[t] }) as Condition } : drop('condition'))} />}
         {e.condition && 'amount' in e.condition && <Stepper label="條件的數字" value={e.condition.amount} min={0} max={40} onChange={(amount) => onChange({ ...e, condition: { ...e.condition, amount } as Condition })} />}
       </div>
       <ActionList actions={e.actions} spot={{ card, trigger: e.trigger }} onChange={(actions) => onChange({ ...e, actions })} />

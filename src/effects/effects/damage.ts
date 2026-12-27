@@ -2,7 +2,7 @@ import type { ActionTable } from '../EffectRegistry';
 import { dealDamage, heal } from '../../engine/mutations';
 import { hqOwner, locate } from '../../engine/GameState';
 
-export const UNIT_TARGETS = ['chosen', 'self', 'eventSource', 'eventTarget', 'all', 'random'] as const;
+export const UNIT_TARGETS = ['chosen', 'self', 'eventSource', 'eventTarget', 'adjacent', 'all', 'random'] as const;
 
 export const damageActions: ActionTable = {
   DAMAGE: {

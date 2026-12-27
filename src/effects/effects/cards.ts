@@ -1,13 +1,16 @@
 import type { ActionTable } from '../EffectRegistry';
-import { drawCards, makeCard } from '../../engine/mutations';
+import { drawCards, drawType, makeCard } from '../../engine/mutations';
 import { locate, other, plainCard } from '../../engine/GameState';
 import { sample } from '../../engine/rng';
 import { RULES } from '../../engine/rules';
 
 export const cardActions: ActionTable = {
   DRAW: {
-    required: ['count'], optional: ['side'],
-    run: (b, a, ctx) => drawCards(b, a.side === 'enemy' ? other(ctx.owner) : ctx.owner, a.count ?? 1),
+    required: ['count'], optional: ['side', 'cardType'],
+    run: (b, a, ctx) => {
+      const p = a.side === 'enemy' ? other(ctx.owner) : ctx.owner;
+      if (a.cardType) drawType(b, p, a.cardType, a.count ?? 1); else drawCards(b, p, a.count ?? 1);
+    },
   },
   DISCARD: {
     required: ['side', 'count'],
