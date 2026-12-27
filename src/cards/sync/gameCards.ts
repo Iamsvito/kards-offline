@@ -1,11 +1,12 @@
-import { CARD_TYPES, isUnitType, RARITIES, type CardDef, type CardLook, type CardType, type EffectAction, type KeywordMap, type Rarity } from '../Card';
+import { CARD_TYPES, isUnitType, RARITIES, type CardDef, type CardType, type EffectAction, type KeywordMap, type Rarity } from '../Card';
 import type { CardDatabase } from '../CardDatabase';
 import { validateCard } from '../CardValidator';
 import { isKeyword } from '../../engine/keywords';
 import { isImage } from '../../media/validate';
 import { nations } from '../../nations/NationRegistry';
 import { fingerprint } from './hash';
-import type { CardRules, SourceCard } from './types';
+import { lookOf } from './media';
+import type { CardRules, PackedItem, SourceCard } from './types';
 
 /**
  * 收到資料不等於做好效果。這裡判斷每張同步來的卡能不能用，並換成引擎看得懂的卡。
@@ -42,9 +43,10 @@ function relink(r: CardRules, ids: ReadonlySet<string>): CardRules {
   return r.effects ? { ...r, effects: r.effects.map((e) => (Array.isArray(e?.actions) ? { ...e, actions: e.actions.map(act) } : e)) } : r;
 }
 
-export function toGameCards(cards: readonly SourceCard[], mappings: EffectMappings, core: CardDatabase): GameCard[] {
+export function toGameCards(cards: readonly SourceCard[], mappings: EffectMappings, core: CardDatabase, items: readonly PackedItem[] = []): GameCard[] {
+  const media = new Set(items.map((i) => i.id));
   const ids = new Set(cards.map((c) => c.cardId));
-  const drafts = cards.map((c): GameCard => (core.has(c.cardId) ? { source: c, card: null, status: 'DATA_IMPORTED', missing: ['代號和內建卡重複'] } : draft(c, mappings[c.cardId], ids)));
+  const drafts = cards.map((c): GameCard => (core.has(c.cardId) ? { source: c, card: null, status: 'DATA_IMPORTED', missing: ['代號和內建卡重複'] } : draft(c, mappings[c.cardId], ids, media)));
   const known = core.with(drafts.flatMap((d) => (d.card ? [d.card] : [])));
   return drafts.map((d): GameCard => {
     if (!d.card || d.status === 'EFFECT_UNMAPPED') return d;
@@ -58,7 +60,7 @@ function unmapped(source: SourceCard, card: CardDef, missing: string[]): GameCar
   const { effects: _e, target: _t, counter: _c, ...rest } = card;
   return { source, status: 'EFFECT_UNMAPPED', missing, card: { ...rest, status: 'DATA_READY', pendingText: source.description || missing.join('、') } };
 }
-function draft(c: SourceCard, map: EffectMapping | undefined, ids: ReadonlySet<string>): GameCard {
+function draft(c: SourceCard, map: EffectMapping | undefined, ids: ReadonlySet<string>, media: ReadonlySet<string>): GameCard {
   const type = c.type as CardType, unit = isUnitType(type), missing: string[] = [];
   const no = (why: string[]): GameCard => ({ source: c, card: null, status: 'DATA_IMPORTED', missing: why });
   if (!nations.has(c.nation)) missing.push(`遊戲沒有國家「${c.nation}」`);
@@ -70,7 +72,7 @@ function draft(c: SourceCard, map: EffectMapping | undefined, ids: ReadonlySet<s
   const keywords: KeywordMap = {};
   for (const [k, v] of Object.entries(c.keywords)) if (isKeyword(k)) keywords[k] = v; else missing.push(`關鍵字「${k}」`);
   const art = map?.art ?? (c.image !== null && (c.image.startsWith('assets/cards/') || isImage(c.image)) ? c.image : undefined);
-  const look = builtinLook(c.extra.look);
+  const look = lookOf(c, (id) => media.has(id));
   const base: CardDef = {
     id: gameId(c.cardId), name: c.name, nation: c.nation, type, cost: c.cost, rarity: c.rarity as Rarity, set: c.expansion, status: 'DATA_READY',
     ...(unit ? { opCost: c.opCost ?? undefined, attack: c.attack ?? undefined, defense: c.defense ?? undefined, keywords: map?.keywords ?? keywords } as Partial<CardDef> : {}),
@@ -90,15 +92,6 @@ function draft(c: SourceCard, map: EffectMapping | undefined, ids: ReadonlySet<s
   if (missing.length) return unmapped(c, base, missing);
   const rules = fresh ? pick(map) : c.rules, status: EffectStatus = fresh ? map.status : 'EFFECT_IMPLEMENTED';
   return { source: c, status, missing: [], card: { ...base, status: TO_CARD[status], ...(rules ? relink(rules, ids) : {}) } };
-}
-/** 作品庫的作品不在卡牌資料裡，所以只能沿用內建的樣式、音效和特效 */
-function builtinLook(raw: unknown): CardLook | undefined {
-  const o = raw as CardLook | undefined, own = (r: unknown): boolean => typeof r === 'string' && (r === 'none' || r.startsWith('b_'));
-  if (typeof o !== 'object' || o === null) return undefined;
-  const keep = (m: unknown): Record<string, string> => Object.fromEntries(Object.entries((m ?? {}) as Record<string, string>).filter(([, v]) => own(v)));
-  const sounds = keep(o.sounds), fx = keep(o.fx);
-  const look: CardLook = { ...(own(o.style) && o.style ? { style: o.style } : {}), ...(Object.keys(sounds).length ? { sounds } : {}), ...(Object.keys(fx).length ? { fx } : {}) };
-  return Object.keys(look).length ? look : undefined;
 }
 const pick = (m: EffectMapping): CardRules => ({ ...(m.effects ? { effects: m.effects } : {}), ...(m.target ? { target: m.target } : {}), ...(m.counter ? { counter: m.counter } : {}) });
 

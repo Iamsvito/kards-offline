@@ -45,13 +45,13 @@ foreach ($f in $Files) {
   if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { Stop-Tool "找不到檔案：$f" }
   $name = [IO.Path]::GetFileName($f); $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $f).ProviderPath)
   if ($name -notmatch '\.(json|csv)$') { Stop-Tool "只能上傳 JSON 或 CSV：$name" }
-  if ($bytes.Length -gt $MaxBytes) { Stop-Tool "$name 超過 20 MB" }
+  if ($bytes.Length -gt $MaxBytes) { Stop-Tool "$name 超過 20 MB。請在工坊用「匯出上傳用」，它不含背景音樂。" }
   if ($names.ContainsKey($name)) { Stop-Tool "有兩個檔案都叫 $name" }
   $names[$name] = $true
   if ($name -match '\.json$') {
     $data = $null
     try { $data = $Utf8.GetString($bytes).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { }
-    if ($null -eq $data -or $null -eq $data.cards) { Stop-Tool "$name 不是卡牌檔。請在工坊按「全部匯出」，或在圖鑑按「匯出匯入的卡」。" }
+    if ($null -eq $data -or $null -eq $data.cards) { Stop-Tool "$name 不是卡牌檔。請在工坊按「匯出上傳用」，或在圖鑑按「匯出匯入的卡」。" }
     $ids = Get-CardIds $data
     if ($ids.Count -eq 0) { Stop-Tool "$name 裡沒有卡牌" }
     foreach ($id in $ids) { if ($newIds -ccontains $id) { Stop-Tool "同一張卡出現兩次（$id），請只選最新的檔案" }; $newIds += $id }

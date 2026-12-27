@@ -6,16 +6,18 @@ import { FolderProvider } from '../../src/cards/providers/FolderProvider';
 import { HttpError, jsonClient } from '../../src/cards/providers/http';
 import { JsonCatalogProvider } from '../../src/cards/providers/JsonCatalogProvider';
 import { CardSyncService, SyncError } from '../../src/cards/sync/CardSyncService';
-import { emptyDb, metaOf, migrate, readDb } from '../../src/cards/sync/cardDb';
+import { emptyDb, metaOf, migrate, readDb, readMeta } from '../../src/cards/sync/cardDb';
 import { main } from '../../src/cards/sync/cli';
 import { diffCards } from '../../src/cards/sync/diff';
 import { listVersions, readRepo } from '../../src/cards/sync/files';
 import { gameId, missingMechanics, toGameCards, type EffectMapping } from '../../src/cards/sync/gameCards';
 import { validateDeck } from '../../src/deck/DeckValidator';
 import { queryCards } from '../../src/deck/DeckBuilder';
+import { openMedia } from '../../src/cards/sync/media';
+import type { LibraryItem } from '../../src/media/types';
 import { buildPack } from '../../src/media/pack';
 import { core, mk } from '../helpers';
-import { dbOf, FakeProvider, fakeFetch, raw, src } from './helpers';
+import { dbOf, FakeProvider, fakeFetch, fx, raw, src } from './helpers';
 
 const URL_ = 'https://cards.example/api/cards';
 const quiet = { sleep: async () => undefined };
@@ -57,12 +59,12 @@ describe('比對差異', () => {
   it('新增、移除、一般修改和特別的修改都分得出來', () => {
     const before = [src('a'), src('b'), src('gone')];
     const after = [src('a', { nation: 'japan', cost: 3 }), src('b', { pool: 'reserve', set: 'two', description: '新的說明', art: `data:image/png;base64,${'A'.repeat(500)}` }), src('new')];
-    const d = new Map(diffCards(before, after).map((c) => [c.cardId, c]));
+    const d = new Map(diffCards(dbOf(1, ...before), dbOf(2, ...after)).map((c) => [c.cardId, c]));
     expect(d.get('a')).toMatchObject({ kinds: ['UPDATED_CARD'], fields: [{ field: 'nation', before: 'germany', after: 'japan' }, { field: 'cost', before: '2', after: '3' }] });
     expect(new Set(d.get('b')?.kinds)).toEqual(new Set(['POOL_CHANGED', 'EXPANSION_CHANGED', 'EFFECT_DESCRIPTION_CHANGED', 'IMAGE_CHANGED']));
     expect(d.get('b')?.fields.find((f) => f.field === 'image')?.after).toMatch(/^內嵌圖片/);
     expect(d.get('new')?.kinds).toEqual(['NEW_CARD']); expect(d.get('gone')?.kinds).toEqual(['REMOVED_CARD']);
-    expect(diffCards(before, structuredClone(before))).toEqual([]);
+    expect(diffCards(dbOf(1, ...before), dbOf(1, ...structuredClone(before)))).toEqual([]);
   });
   it('沒有變動時版本不變；一次少掉一半以上要特別允許', async () => {
     const many = Array.from({ length: 10 }, (_, i) => raw(`c${i}`)), { db } = await run([many]);
@@ -78,6 +80,12 @@ describe('資料庫格式', () => {
     expect(migrate({ schemaVersion: 1 }, steps, 3)).toEqual({ schemaVersion: 3, a: 1, b: 1 });
     expect(() => migrate({ schemaVersion: 1 }, {}, 2)).toThrow('不知道怎麼');
     expect(() => migrate({ schemaVersion: 9 })).toThrow('比遊戲新');
+  });
+  it('版本 1 的資料升級後多了空的作品清單，舊的版本資訊也讀得懂；作品不完整也不收', () => {
+    const { items: _i, ...rest } = dbOf(3, src('a')), old = { ...rest, schemaVersion: 1 }, { itemsHash: _h, ...m } = metaOf(dbOf(3, src('a')), null, { id: 'x', name: 'x' });
+    expect(readDb(old, readMeta({ ...m, schemaVersion: 1 }))).toEqual(dbOf(3, src('a')));
+    const db = { ...dbOf(3, src('a')), items: [fx('u_boom')] as never[] }, meta = metaOf(db, null, { id: 'x', name: 'x' });
+    expect(readDb(structuredClone(db), meta)).toEqual(db); expect(() => readDb({ ...db, items: [] }, meta)).toThrow('不完整');
   });
   it('指紋不合就不收', () => {
     const db = dbOf(3, src('a')), meta = metaOf(db, null, { id: 'x', name: 'x' });
@@ -137,7 +145,7 @@ describe('儲存庫裡的同步程式', () => {
     expect(await listVersions(join(t.root, 'data/cards'))).toEqual([2, 1]);
   });
   it('工坊「全部匯出」的作品包和 CSV 範本都能直接放；看不懂的效果標成沒做', async () => {
-    const t = await setup(), pack = buildPack('我的作品包', [mk('w_car', { set: 'workshop', status: 'EFFECT_IMPLEMENTED', look: { style: 'b_crayon', sounds: { enter: 'u_mine' } } })], [], true);
+    const t = await setup(), pack = buildPack('我的作品包', [mk('w_car', { set: 'workshop', status: 'EFFECT_IMPLEMENTED', look: { style: 'b_crayon', sounds: { enter: 'u_gone' } } })], [], true);
     await writeFile(join(t.root, 'catalog/我的作品包.json'), JSON.stringify(pack)); await writeFile(join(t.root, 'catalog/卡.csv'), '名稱,國家,兵種,費用,效果\n怪獸,德國,步兵,3,噴火');
     expect((await t.go()).code).toBe(0);
     const g = toGameCards((await t.repo()).db.cards, {}, core);
@@ -147,9 +155,21 @@ describe('儲存庫裡的同步程式', () => {
     const db = core.with([mk('w_car'), mk('s_w_car')]); expect(queryCards(db, {}).filter((c) => c.id.endsWith('w_car')).map((c) => c.id)).toEqual(['w_car']);
     expect(toGameCards([src('jp_inf')], {}, core)[0]).toMatchObject({ card: null, missing: ['代號和內建卡重複'] });
   });
+  it('卡牌用到的音效和特效跟著同步；沒用到的不收；作品改了，卡也算有改', async () => {
+    const t = await setup(), sound = (byte: number) => ({ id: 'u_mine', type: 'sound', name: '砰', updatedAt: byte, sound: { kind: 'sample', mime: 'audio/wav', data: new Uint8Array([byte, 2, 3]).buffer, vol: 1, start: 0, end: 1, rate: 1 } }) as unknown as LibraryItem;
+    const car = mk('w_car', { status: 'EFFECT_IMPLEMENTED', look: { style: 'u_gone', sounds: { enter: 'u_mine' }, fx: { death: 'u_boom' } } });
+    const put = (...items: LibraryItem[]) => writeFile(join(t.root, 'catalog/我的卡牌.json'), JSON.stringify(buildPack('x', [car], items, true)));
+    await put(sound(1), fx('u_boom') as unknown as LibraryItem, fx('u_other') as unknown as LibraryItem);
+    const first = await t.go(); expect(first).toMatchObject({ code: 0, text: expect.stringContaining('不在檔案裡') });
+    const { db } = await t.repo(); expect(db.items.map((i) => i.id)).toEqual(['u_boom', 'u_mine']);
+    expect(toGameCards(db.cards, {}, core, db.items)[0]?.card?.look).toEqual({ sounds: { enter: 'u_mine' }, fx: { death: 'u_boom' } });
+    const s = openMedia(db.items).find((i) => i.id === 'u_mine'); expect(s?.type === 'sound' && s.sound.kind === 'sample' && [...new Uint8Array(s.sound.data)]).toEqual([1, 2, 3]);
+    await put(sound(9), fx('u_boom') as unknown as LibraryItem); expect((await t.go()).text).toContain('音效、特效和樣式');
+    await put({ ...sound(9), sound: { kind: 'sample' } } as unknown as LibraryItem); expect(await t.go()).toMatchObject({ code: 1 }); expect((await t.repo()).db.version).toBe(2);
+  });
   it('只看差異時不寫檔；空資料夾也正常', async () => {
     const t = await setup();
-    expect(await new CardSyncService(new FolderProvider('x', join(t.root, 'catalog'), core)).fetchAll()).toEqual([]);
+    expect(await new CardSyncService(new FolderProvider('x', join(t.root, 'catalog'), core)).fetchAll()).toEqual({ cards: [], items: [], notes: [] });
     await t.put(raw('a')); expect((await t.go('--dry-run')).text).toContain('新增 1'); expect((await t.repo()).db.version).toBe(0);
   });
   it('專案裡的資料庫是完整的，對應檔裡的卡都存在而且能用', async () => {

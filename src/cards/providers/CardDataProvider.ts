@@ -1,6 +1,6 @@
 import type { SourceCard } from '../sync/types';
 
-export interface CatalogPage { items: unknown[]; totalPages: number; /** 來源說總共有幾張；不知道就是 null */ total: number | null }
+export interface CatalogPage { items: unknown[]; /** 這一頁附的作品（音效、特效、樣式…） */ media?: unknown[]; totalPages: number; /** 來源說總共有幾張；不知道就是 null */ total: number | null }
 
 /** 每個卡牌來源都實作這個介面。同步服務只認得它，不知道資料從哪裡來。 */
 export interface CardDataProvider {

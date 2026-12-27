@@ -31,7 +31,9 @@ export interface SourceCard {
   extra: Record<string, unknown>;
 }
 
-export interface CardDb { schemaVersion: number; version: number; cards: SourceCard[] }
+/** 卡牌用到的音效、特效和樣式，和作品包裡的寫法一樣（聲音檔用 base64） */
+export interface PackedItem { id: string; type: string; name: string; [k: string]: unknown }
+export interface CardDb { schemaVersion: number; version: number; cards: SourceCard[]; items: PackedItem[] }
 
 export const CHANGE_KINDS = ['NEW_CARD', 'UPDATED_CARD', 'REMOVED_CARD', 'POOL_CHANGED', 'EXPANSION_CHANGED', 'EFFECT_DESCRIPTION_CHANGED', 'IMAGE_CHANGED'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
@@ -57,6 +59,8 @@ export interface CardDbMeta {
   version: number;
   /** cards 的指紋，下載後要一致才會採用 */
   hash: string;
+  /** items 的指紋 */
+  itemsHash: string;
   syncedAt: string | null;
   source: { id: string; name: string };
   counts: PoolCounts;

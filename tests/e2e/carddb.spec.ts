@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { dataOf, dbOf, raw, src } from '../sync/helpers';
+import { readFileSync } from 'node:fs';
+import { dataOf, dbOf, fx, raw, src } from '../sync/helpers';
+import { BUILTIN_STYLES } from '../../src/media/builtin';
 
 // 服務工作執行緒會繞過 page.route，所以關掉
 test.use({ serviceWorkers: 'block' });
@@ -40,4 +42,21 @@ test('對戰前上傳的卡只有那一場能用', async ({ page }, info) => {
   await page.goto('/#/menu'); await page.getByRole('button', { name: /^繼續上一場/ }).click(); await expect(page.locator('.battle')).toContainText('紙箱戰車');
   await page.goto('/#/collection'); await expect(page.locator('.card-grid')).toBeVisible(); await expect(page.getByRole('button', { name: /紙箱戰車/ })).toHaveCount(0);
   await page.goto('/#/setup/training'); await expect(page.getByRole('button', { name: /^上傳的卡/ })).toHaveCount(0);
+});
+test('自製樣式跟著卡走：匯出上傳用只帶用到的作品，另一台裝置同步後看得到', async ({ page }) => {
+  const base = BUILTIN_STYLES[0]; if (base?.type !== 'style') throw new Error('沒有內建樣式');
+  const style = { ...base, id: 'u_mine', name: '我的樣式', updatedAt: 1, style: { ...base.style, paper: '#12ab34' } }, card = raw('w_car', { name: '紙箱戰車', look: { style: 'u_mine' } });
+  await page.route('**/card-db/*.json', (r) => {
+    const d = dataOf({ ...dbOf(1001, src('w_car', card)), items: [style] as never[] }), f = r.request().url(); return r.fulfill({ json: f.includes('metadata') ? d.meta : f.includes('history') ? d.history : d.db });
+  });
+  await page.goto('/#/settings'); await page.getByRole('button', { name: '立即同步' }).click(); await expect(page.getByRole('region', { name: '卡牌資料庫' }).getByRole('status')).toContainText('新增 1');
+  await page.goto('/#/collection'); const shown = page.getByRole('button', { name: '紙箱戰車' }).locator('.card');
+  await expect(shown).toBeVisible(); expect(await shown.evaluate((e) => e.outerHTML)).toMatch(/#12ab34|18, 171, 52/);
+  await page.goto('/#/workshop/cards');
+  await page.getByLabel('選作品包').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'paper-generals-pack', version: 1, name: 'p', schemaVersion: 1, cards: [card], items: [style, fx('u_unused')] })) });
+  await expect(page.getByRole('status')).toContainText('匯入 1 張卡、2 件作品');
+  const file = page.waitForEvent('download'); await page.getByRole('button', { name: '匯出上傳用' }).click();
+  const out = JSON.parse(readFileSync(await (await file).path(), 'utf8')) as { cards: unknown[]; items: Array<{ id: string }> };
+  expect(out.cards).toHaveLength(1); expect(out.items.map((i) => i.id)).toEqual(['u_mine']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

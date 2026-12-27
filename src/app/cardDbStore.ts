@@ -8,8 +8,10 @@ import type { CardDatabase } from '../cards/CardDatabase';
 import { HttpError, jsonClient, type GetJson } from '../cards/providers/http';
 import { diffCards, makeReport } from '../cards/sync/diff';
 import { toGameCards, type EffectMappings, type GameCard } from '../cards/sync/gameCards';
+import { openMedia } from '../cards/sync/media';
 import { PublishedDb } from '../cards/sync/published';
 import type { CardDbMeta, SyncReport } from '../cards/sync/types';
+import type { LibraryItem } from '../media/types';
 import { CardDbStorage, type Snapshot } from '../storage/CardDbStorage';
 import type { Store } from '../storage/Database';
 
@@ -22,6 +24,8 @@ const mappings = (mappingFile as unknown as { mappings: EffectMappings }).mappin
 export type SyncStatus = 'idle' | 'checking' | 'syncing' | 'done' | 'error';
 interface CardDbState {
   cards: CardDef[];
+  /** 同步來的卡用到的作品 */
+  items: LibraryItem[];
   gameCards: GameCard[];
   meta: CardDbMeta;
   /** 目前這版和上一次使用的版本差在哪 */
@@ -50,13 +54,13 @@ export function explain(e: unknown): string {
 }
 export const useCardDb = create<CardDbState>((set, state) => {
   const show = (s: Snapshot): Partial<CardDbState> => {
-    const gameCards = toGameCards(s.data.db.cards, mappings, core as CardDatabase);
-    return { gameCards, cards: gameCards.flatMap((g) => (g.card ? [g.card] : [])), meta: s.data.meta, history: s.data.history.entries, report: s.report };
+    const gameCards = toGameCards(s.data.db.cards, mappings, core as CardDatabase, s.data.db.items);
+    return { items: openMedia(s.data.db.items), gameCards, cards: gameCards.flatMap((g) => (g.card ? [g.card] : [])), meta: s.data.meta, history: s.data.history.entries, report: s.report };
   };
   const checked = async (): Promise<void> => { const lastChecked = Date.now(); set({ lastChecked }); try { await storage?.setChecked(lastChecked); } catch { /* 只是少記一次檢查時間 */ } };
   const busy = (): boolean => state().status === 'syncing' || state().status === 'checking';
   return {
-    cards: [], gameCards: [], meta: bundled.meta, report: null, history: [], versions: [], lastChecked: null, available: null, status: 'idle', message: '',
+    cards: [], items: [], gameCards: [], meta: bundled.meta, report: null, history: [], versions: [], lastChecked: null, available: null, status: 'idle', message: '',
     async load(s, c) {
       core = c; storage = new CardDbStorage(s);
       const r = await storage.open(bundled);
@@ -81,7 +85,7 @@ export const useCardDb = create<CardDbState>((set, state) => {
         say('下載卡牌資料');
         const [db, history] = await Promise.all([site.db(meta), site.history()]);
         say('檢查並儲存');
-        const before = await storage.active(), changes = diffCards(before.data.db.cards, db.cards);
+        const before = await storage.active(), changes = diffCards(before.data.db, db);
         const snap: Snapshot = { data: { db, meta, history }, report: makeReport(before.data.db, db, changes, new Date().toISOString(), meta.source, 'sync') };
         const next = show(snap);
         // 存好了才換掉畫面上的資料；存不進去就維持原樣
