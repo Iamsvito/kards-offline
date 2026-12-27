@@ -3,6 +3,7 @@ import { App } from './app/App';
 import './styles/base.css';
 import './styles/card.css';
 import './styles/battle.css';
+import './styles/chat.css';
 import './styles/workshop.css';
 import './styles/screens.css';
 

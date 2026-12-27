@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Deck } from '../deck/DeckValidator';
 import type { GameAction, PlayerId } from '../engine/GameState';
 import type { LibraryItem } from '../media/types';
+import { addLine, cleanChat, markGot, RateLimit, type ChatLine } from '../net/chat';
 import { joinRoom, NET_TEXT, NetFailure, openRoom, type Joined, type Room } from '../net/peer';
 import { newRoomCode, type Entrant, type MatchSetup } from '../net/protocol';
 import { GuestSession, HostSession, type Hooks } from '../net/session';
@@ -14,7 +15,7 @@ import { coreDb, getSaves, useApp } from './store';
 
 type Phase = 'idle' | 'opening' | 'waiting' | 'joining' | 'playing' | 'ended';
 /** 存在瀏覽器裡的連線對局：重新整理後可以回到同一間房 */
-export interface OnlineRecord { id: 'online'; role: 'host' | 'guest'; room: string; setup: MatchSetup; actions: GameAction[]; mine: Entrant; guest: Entrant | null; savedAt: number }
+export interface OnlineRecord { id: 'online'; role: 'host' | 'guest'; room: string; setup: MatchSetup; actions: GameAction[]; mine: Entrant; guest: Entrant | null; savedAt: number; chat?: ChatLine[]; muted?: boolean }
 interface OnlineState {
   phase: Phase;
   room: string;
@@ -23,17 +24,29 @@ interface OnlineState {
   problem: string | null;
   mineAgain: boolean;
   peerAgain: boolean;
+  chat: ChatLine[];
+  /** 還沒看過的對方訊息有幾則 */
+  unread: number;
+  chatOpen: boolean;
+  /** 不看對方的訊息。只在這間房有效，對方不會知道 */
+  muted: boolean;
   host(name: string, deck: Deck): void;
   join(code: string, name: string, deck: Deck): void;
   resume(r: OnlineRecord): void;
   act(a: GameAction): boolean;
   again(): void;
+  /** 送出聊天；成功回傳 true，輸入框才清空 */
+  sendChat(text: string): boolean;
+  openChat(open: boolean): void;
+  mute(muted: boolean): void;
   /** 不打了：告訴對方，並清掉存檔 */
   leave(): void;
   /** 先離開畫面，存檔留著，之後可以回來 */
   pause(): void;
 }
 let session: HostSession | GuestSession | null = null, room: Room | null = null, joined: Joined | null = null, retry: ReturnType<typeof setTimeout> | undefined, mine: Entrant | null = null, epoch = 0;
+const chatOut = new RateLimit(8, 5000);
+const NO_CHAT = { chat: [] as ChatLine[], unread: 0, chatOpen: false, muted: false };
 const say = (t: string): void => useApp.getState().say(t);
 const text = (e: unknown): string => (e instanceof NetFailure ? NET_TEXT[e.kind] : e instanceof Error ? e.message : '連線失敗');
 const closeAll = (): void => { epoch++; clearTimeout(retry); room?.close(); room = null; joined?.destroy(); joined = null; session = null; };
@@ -49,7 +62,7 @@ export const useOnline = create<OnlineState>((set, get) => {
     const s = session;
     if (!s?.setup || !s.engine || !mine) return;
     if (s.engine.state.phase === 'ended') { forget(); return; }
-    const r: OnlineRecord = { id: 'online', role: s.me === 0 ? 'host' : 'guest', room: get().room, setup: s.setup, actions: [...s.engine.actions], mine, guest: s instanceof HostSession ? s.opponent : null, savedAt: Date.now() };
+    const r: OnlineRecord = { id: 'online', role: s.me === 0 ? 'host' : 'guest', room: get().room, setup: s.setup, actions: [...s.engine.actions], mine, guest: s instanceof HostSession ? s.opponent : null, savedAt: Date.now(), chat: get().chat, muted: get().muted };
     void getSaves().store.put('matches', r).catch(() => undefined);
   };
   const enter = (setup: MatchSetup, me: PlayerId, items: LibraryItem[]): void => {
@@ -64,7 +77,13 @@ export const useOnline = create<OnlineState>((set, get) => {
     return {
       onMatch: on((_e, setup, opened, me) => { enter(setup, me, opened.items); save(); }),
       onApplied: on((a, events, before) => { useBattle.getState().applied(a, events, before); save(); }),
-      onPeer: on((peer) => { set({ peer }); if (!peer && session?.me === 1) reach(n, 500); }),
+      onChat: on((id, t) => {
+        const { chat, chatOpen, muted, unread } = get(), next = addLine(chat, { id, mine: false, text: t, at: Date.now(), got: true });
+        if (next === chat) return;
+        set({ chat: next, unread: chatOpen || muted ? unread : unread + 1 }); save();
+      }),
+      onHeard: on((id) => { set({ chat: markGot(get().chat, id) }); save(); }),
+      onPeer: on((peer) => { set({ peer }); if (peer) for (const l of get().chat) if (l.mine && !l.got) session?.chat(l.id, l.text); if (!peer && session?.me === 1) reach(n, 500); }),
       onNotice: on(say), onAgain: on(() => set({ peerAgain: true })),
       onEnded: on((reason) => { const was = get().phase; if (was !== 'playing') closeAll(); clearTimeout(retry); set({ phase: was === 'playing' ? 'ended' : 'idle', problem: reason, peer: false }); if (was === 'playing') forget(); }),
     };
@@ -100,21 +119,21 @@ export const useOnline = create<OnlineState>((set, get) => {
     mine = me; return true;
   };
   return {
-    phase: 'idle', room: '', peer: false, problem: null, mineAgain: false, peerAgain: false,
+    phase: 'idle', room: '', peer: false, problem: null, mineAgain: false, peerAgain: false, ...NO_CHAT,
     host(name, deck) {
       if (!prepare(name, deck) || !mine) return;
       const h = new HostSession(coreDb, dataHash(coreDb), hooks(epoch), mine); session = h;
-      set({ phase: 'opening', problem: null, room: '' }); startHost(newRoomCode(), h, false);
+      set({ phase: 'opening', problem: null, room: '', ...NO_CHAT }); startHost(newRoomCode(), h, false);
     },
     join(code, name, deck) {
       if (!prepare(name, deck) || !mine) return;
       const n = epoch, g = new GuestSession(coreDb, dataHash(coreDb), hooks(n), mine); session = g; resumeId = null;
-      set({ phase: 'joining', problem: null, room: code });
+      set({ phase: 'joining', problem: null, room: code, ...NO_CHAT });
       joinRoom(code, useApp.getState().settings.netServer).then((j) => { if (n !== epoch) { j.destroy(); return; } joined = j; g.attach(j.link); }).catch((e: unknown) => { if (n !== epoch) return; closeAll(); set({ phase: 'idle', problem: text(e) }); });
     },
     resume(r) {
       closeAll(); mine = r.mine; const n = epoch;
-      set({ room: r.room, problem: null, peer: false });
+      set({ room: r.room, problem: null, peer: false, ...NO_CHAT, chat: r.chat ?? [], muted: r.muted ?? false });
       try {
         if (r.role === 'host') { const h = new HostSession(coreDb, dataHash(coreDb), hooks(n), r.mine); session = h; h.restore(r.setup, r.actions, r.guest); startHost(r.room, h, true); }
         else { openMatch(r.setup, coreDb); resumeId = r.setup.id; session = new GuestSession(coreDb, dataHash(coreDb), hooks(n), r.mine); set({ phase: 'joining' }); go('online'); reach(n, 0); }
@@ -122,7 +141,17 @@ export const useOnline = create<OnlineState>((set, get) => {
     },
     act(a) { const why = session?.act(a); if (why) say(why); return why === null; },
     again() { set({ mineAgain: true }); session?.again(); },
-    leave() { session?.leave(); const old = { room, joined }; room = null; joined = null; setTimeout(() => { old.room?.close(); old.joined?.destroy(); }, 600); closeAll(); forget(); useLibrary.getState().borrow([]); set({ phase: 'idle', peer: false, problem: null, room: '' }); },
-    pause() { closeAll(); useLibrary.getState().borrow([]); set({ phase: 'idle', peer: false, problem: null }); },
+    sendChat(raw) {
+      const t = cleanChat(raw);
+      if (!t || !session || get().phase !== 'playing') return false;
+      if (!chatOut.take()) { say('傳太快了，等一下再傳'); return false; }
+      const line: ChatLine = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, mine: true, text: t, at: Date.now(), got: false };
+      set({ chat: addLine(get().chat, line) }); session.chat(line.id, t); save();
+      return true;
+    },
+    openChat(chatOpen) { set({ chatOpen, ...(chatOpen ? { unread: 0 } : {}) }); },
+    mute(muted) { set({ muted, unread: 0 }); save(); },
+    leave() { session?.leave(); const old = { room, joined }; room = null; joined = null; setTimeout(() => { old.room?.close(); old.joined?.destroy(); }, 600); closeAll(); forget(); useLibrary.getState().borrow([]); set({ phase: 'idle', peer: false, problem: null, room: '', ...NO_CHAT }); },
+    pause() { closeAll(); useLibrary.getState().borrow([]); set({ phase: 'idle', peer: false, problem: null, ...NO_CHAT }); },
   };
 });

@@ -1,6 +1,7 @@
 import type { Deck } from '../deck/DeckValidator';
 import type { MatchConfig } from '../engine/GameEngine';
 import type { GameAction, GameState } from '../engine/GameState';
+import { CHAT_MAX } from './chat';
 import type { Pack } from '../media/pack';
 
 /** 連線對打的訊息。房主負責排定行動的順序，雙方各自用同一套引擎算出一樣的局面。 */
@@ -18,7 +19,8 @@ export type HostMessage =
   | { t: 'refuse'; reason: string }
   | { t: 'act'; n: number; action: GameAction; sum: string }
   | { t: 'no'; reason: string };
-export type SharedMessage = { t: 'ping' } | { t: 'again' } | { t: 'bye' };
+/** say 是聊天，heard 是告訴對方這一則收到了。舊版遊戲不認得，會直接忽略 */
+export type SharedMessage = { t: 'ping' } | { t: 'again' } | { t: 'bye' } | { t: 'say'; id: string; text: string } | { t: 'heard'; id: string };
 export type Message = GuestMessage | HostMessage | SharedMessage;
 
 /** 一條已經接通的線。測試用記憶體裡的管子，正式用 WebRTC（peer.ts）。 */
@@ -54,6 +56,8 @@ export function parseMessage(text: string): Message | null {
       case 'rejoin': return isStr(m.data) && isStr(m.id);
       case 'try': return Number.isInteger(m.k) && isAction(m.action);
       case 'act': return Number.isInteger(m.n) && isAction(m.action) && isStr(m.sum);
+      case 'say': return isStr(m.id) && isStr(m.text, CHAT_MAX * 2);
+      case 'heard': return isStr(m.id);
       case 'no': case 'refuse': return isStr(m.reason, 400);
       case 'match': return isObj(m.setup) && isStr(m.setup.id) && typeof m.setup.startedAt === 'number' && Array.isArray(m.setup.names) && m.setup.names.length === 2 && m.setup.names.every((n) => isStr(n, 80)) && isConfig(m.setup.config) && isPackShape(m.setup.pack) && Array.isArray(m.actions) && m.actions.every(isAction);
       default: return false;

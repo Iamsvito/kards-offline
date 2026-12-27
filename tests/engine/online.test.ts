@@ -4,6 +4,7 @@ import { autoFill, emptyDeck, PRESET_DECKS } from '../../src/deck/DeckBuilder';
 import type { GameAction } from '../../src/engine/GameState';
 import { BUILTIN_FX } from '../../src/media/builtin';
 import type { LibraryItem } from '../../src/media/types';
+import { addLine, CHAT_KEEP, CHAT_MAX, cleanChat, markGot, RateLimit, type ChatLine } from '../../src/net/chat';
 import { checksum, isAction, isRoomCode, newRoomCode, parseMessage, type Entrant, type Link } from '../../src/net/protocol';
 import { GuestSession, HostSession, type Hooks } from '../../src/net/session';
 import { customCardsOf } from '../../src/cards/links';
@@ -17,7 +18,7 @@ function pipe(): [Link, Link] {
   const a = make(), b = make(); a.peer = b; b.peer = a; return [a, b];
 }
 const flush = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
-const hooks = (): Hooks & { log: string[] } => { const log: string[] = []; return { log, onMatch: () => { log.push('match'); }, onApplied: (a) => { log.push(a.type); }, onPeer: (c) => { log.push(c ? 'up' : 'down'); }, onNotice: (t) => { log.push(`note:${t}`); }, onAgain: () => { log.push('again'); }, onEnded: (r) => { log.push(`end:${r}`); } }; };
+const hooks = (): Hooks & { log: string[] } => { const log: string[] = []; return { log, onMatch: () => { log.push('match'); }, onApplied: (a) => { log.push(a.type); }, onPeer: (c) => { log.push(c ? 'up' : 'down'); }, onNotice: (t) => { log.push(`note:${t}`); }, onAgain: () => { log.push('again'); }, onChat: (id, t) => { log.push(`chat:${id}:${t}`); }, onHeard: (id) => { log.push(`heard:${id}`); }, onEnded: (r) => { log.push(`end:${r}`); } }; };
 const entrant = (name: string, i: number): Entrant => makeEntrant(name, PRESET_DECKS[i]!, core, core, []);
 async function connect(a = entrant('甲', 0), b = entrant('乙', 1)) {
   const hh = hooks(), gh = hooks(), host = new HostSession(core, 'v', hh, a, lcg(5)), guest = new GuestSession(core, 'v', gh, b), [x, y] = pipe();
@@ -98,6 +99,37 @@ describe('連線對打', () => {
   it('很久沒有回應會當成斷線', async () => {
     vi.useFakeTimers(); const p = await connect(); p.y.onText = () => undefined; p.x.send = () => undefined; p.y.send = () => undefined;
     await vi.advanceTimersByTimeAsync(20000); expect(p.hh.log).toContain('down'); vi.useRealTimers();
+  });
+});
+describe('連線聊天', () => {
+  it('雙向都送得到，對方會回報收到，對局不受影響', async () => {
+    const p = await connect(); await play(p, 4, lcg(1)); const sum = checksum(p.host.engine!.state);
+    p.host.chat('a1', '你好'); p.guest.chat('b1', '請多指教'); await flush();
+    expect(p.gh.log).toContain('chat:a1:你好'); expect(p.hh.log).toContain('heard:a1'); expect(p.hh.log).toContain('chat:b1:請多指教'); expect(p.gh.log).toContain('heard:b1');
+    expect(checksum(p.host.engine!.state)).toBe(sum); agree(p); await play(p, 6, lcg(2)); agree(p);
+  });
+  it('沒進房的人傳的話不會出現', async () => {
+    const p = await connect(), [x, y] = pipe(); p.host.attach(x); y.send(JSON.stringify({ t: 'say', id: 'z', text: '嗨' })); await flush(); expect(p.hh.log.join()).not.toContain('chat:');
+  });
+  it('斷線時沒有回報收到；接回來重送就收到', async () => {
+    const p = await connect(); p.y.close(); await flush(); p.host.chat('a1', '在嗎'); await flush(); expect(p.hh.log).not.toContain('heard:a1');
+    const [x, y] = pipe(); p.host.attach(x); p.guest.attach(y); await flush(); p.host.chat('a1', '在嗎'); await flush(); expect(p.hh.log).toContain('heard:a1'); expect(p.gh.log).toContain('chat:a1:在嗎');
+  });
+  it('大量訊息會被擋下，不會當機也不會斷線', async () => {
+    const p = await connect(); for (let i = 0; i < CHAT_KEEP + 100; i++) p.guest.chat(`b${i}`, '洗版'); await flush();
+    expect(p.hh.log.filter((l) => l.startsWith('chat:'))).toHaveLength(CHAT_KEEP); expect(p.host.connected).toBe(true); await play(p, 4, lcg(3)); agree(p);
+  });
+  it('文字會整理成一行、限制長度，不會切壞表情符號', () => {
+    expect(cleanChat('  a\n\tb\u0000\u202e  ')).toBe('a b'); expect(cleanChat(' \n ')).toBe('');
+    expect([...cleanChat('😀'.repeat(300))]).toHaveLength(CHAT_MAX); expect(parseMessage(JSON.stringify({ t: 'say', id: 'a', text: '😀'.repeat(CHAT_MAX) }))).not.toBeNull();
+    for (const m of [{ t: 'say', id: 'a', text: 'x'.repeat(5000) }, { t: 'say', id: 'a' }, { t: 'say', id: {}, text: 'a' }, { t: 'heard' }]) expect(parseMessage(JSON.stringify(m))).toBeNull();
+  });
+  it('重複的一則只留一次，超過上限丟掉最舊的', () => {
+    const line = (id: string, mine = false): ChatLine => ({ id, mine, text: id, at: 0, got: false }), one = addLine([], line('a'));
+    expect(addLine(one, line('a'))).toBe(one); expect(addLine(one, line('a', true))).toHaveLength(2);
+    let many: ChatLine[] = []; for (let i = 0; i < CHAT_KEEP + 5; i++) many = addLine(many, line(`${i}`)); expect(many).toHaveLength(CHAT_KEEP); expect(many[0]!.id).toBe('5');
+    expect(markGot([line('a'), line('a', true)], 'a').map((l) => l.got)).toEqual([false, true]);
+    const r = new RateLimit(2, 100); expect([r.take(0), r.take(1), r.take(2), r.take(150)]).toEqual([true, true, false, true]);
   });
 });
 describe('自製卡帶進連線對戰', () => {

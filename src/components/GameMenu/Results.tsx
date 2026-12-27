@@ -3,6 +3,7 @@ import { useBattle, viewerOf } from '../../app/battleStore';
 import { useLibrary } from '../../app/libraryStore';
 import { useOnline } from '../../app/onlineStore';
 import { go } from '../../app/router';
+import { ChatButton } from '../Chat/Chat';
 import type { GameEvent } from '../../engine/EventBus';
 import { hqOwner, type PlayerId } from '../../engine/GameState';
 
@@ -32,7 +33,7 @@ export function Results() {
       <p>{state.endReason ? REASON[state.endReason] : ''}，共 {state.turn} 回合</p>
       <table><thead><tr><th>{meta.names[0]}</th><td /><th>{meta.names[1]}</th></tr></thead>
         <tbody>{a.map(([label, n], i) => <tr key={label}><td>{n}</td><th scope="row">{label}</th><td>{b[i]?.[1]}</td></tr>)}</tbody></table>
-      <div className="row center">{meta.mode !== 'online' ? <button type="button" className="primary" onClick={again}>再打一場</button> : net.phase === 'playing' && net.peer ? <button type="button" className="primary" disabled={net.mineAgain} onClick={() => net.again()}>{net.mineAgain ? '等對方答應…' : net.peerAgain ? '對方想再打一場，答應' : '再打一場'}</button> : null}<button type="button" onClick={() => go('replay', id)}>看重播</button><button type="button" className="quiet" onClick={() => { if (meta.mode === 'online') { useBattle.getState().leave(); net.leave(); } go('menu'); }}>回主選單</button></div>
+      <div className="row center">{meta.mode !== 'online' ? <button type="button" className="primary" onClick={again}>再打一場</button> : net.phase === 'playing' && net.peer ? <button type="button" className="primary" disabled={net.mineAgain} onClick={() => net.again()}>{net.mineAgain ? '等對方答應…' : net.peerAgain ? '對方想再打一場，答應' : '再打一場'}</button> : null}{meta.mode === 'online' && <ChatButton />}<button type="button" onClick={() => go('replay', id)}>看重播</button><button type="button" className="quiet" onClick={() => { if (meta.mode === 'online') { useBattle.getState().leave(); net.leave(); } go('menu'); }}>回主選單</button></div>
     </div>
   );
 }
