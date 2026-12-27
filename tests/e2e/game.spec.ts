@@ -167,6 +167,7 @@ test('反制留在手上：啟動、收回退費、對手的回合過後失效',
 });
 
 test('斷網後重新整理還能開', async ({ page, context }) => {
+  expect(await (await page.request.get('/sw.js')).text()).not.toMatch(/\/\.[a-z]/); // GitHub Pages 上沒有點開頭的檔案
   await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload();
   await context.setOffline(true); await page.reload();
   await expect(page.getByRole('button', { name: /^訓練/ })).toBeVisible();

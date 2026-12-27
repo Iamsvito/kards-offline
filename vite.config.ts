@@ -11,7 +11,8 @@ const walk = (dir: string, base = ''): string[] => readdirSync(dir, { withFileTy
 const offline = (out: string): Plugin => ({
   name: 'offline-sw', apply: 'build',
   closeBundle() {
-    const files = walk(out).filter((f) => f !== 'sw.js' && !f.endsWith('.txt'));
+    // GitHub Pages 不會發佈點開頭的檔案；清單裡只要有一個抓不到，離線功能就會整個裝不起來
+    const files = walk(out).filter((f) => f !== 'sw.js' && !f.endsWith('.txt') && !/(^|\/)\./.test(f));
     const h = createHash('sha256');
     for (const f of files) h.update(f).update(readFileSync(join(out, f)));
     const sw = readFileSync('src/app/sw.template.js', 'utf8').replace('__VERSION__', h.digest('hex').slice(0, 12)).replace('__FILES__', JSON.stringify(['./', ...files.map((f) => `./${f}`)]));
