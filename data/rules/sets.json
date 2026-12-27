@@ -1,6 +1,7 @@
 {
   "sets": [
     { "id": "core", "name": "基本系列" },
+    { "id": "reinforce", "name": "增援系列" },
     { "id": "workshop", "name": "工坊自製" },
     { "id": "catalog", "name": "同步卡牌" },
     { "id": "imported", "name": "匯入卡牌" }

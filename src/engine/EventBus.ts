@@ -4,7 +4,7 @@ import type { GameState, PlayerId, Ref } from './GameState';
 export type GameEventType =
   | 'GAME_START' | 'TURN_START' | 'TURN_END' | 'DRAW' | 'BURN' | 'FATIGUE' | 'DEPLOY' | 'SUMMON' | 'MOVE' | 'ATTACK' | 'DAMAGE'
   | 'HEAL' | 'STATS' | 'DEATH' | 'ORDER' | 'COUNTER_SET' | 'COUNTER_UNSET' | 'COUNTER_FIRED' | 'CANCELLED' | 'FRONT_CAPTURED' | 'KEYWORD_ADDED'
-  | 'KEYWORD_REMOVED' | 'KREDIT' | 'TRANSFORM' | 'RETURN' | 'DISCARD' | 'COPY' | 'COST_REDUCED' | 'READY' | 'DELAY_SET'
+  | 'KEYWORD_REMOVED' | 'KREDIT' | 'TRANSFORM' | 'RETURN' | 'DISCARD' | 'COPY' | 'COST_REDUCED' | 'READY' | 'SUPPRESSED' | 'RETREAT' | 'DELAY_SET'
   | 'DELAY_FIRED' | 'LOOP_GUARD' | 'GAME_OVER';
 
 export interface GameEvent {

@@ -17,9 +17,12 @@ function exercise(c: CardDef): string {
   for (const id of ['tank', 'inf']) t.put(0, id).damage = 1;
   // 要打敵方前線的卡，前線就讓敵方佔住
   const foeFront = /"side":"enemy"[^}]*"filter":\{[^}]*"line":"front"/.test(JSON.stringify(c));
-  if (foeFront) t.put(1, 'big', 'front'); else t.put(0, 'inf', 'front').damage = 1;
+  const need = c.effects?.map((e) => e.condition?.type) ?? [];
+  if (foeFront || need.includes('ENEMY_CONTROLS_FRONT')) t.put(1, 'big', 'front'); else t.put(0, 'inf', 'front').damage = 1;
   t.s.players[0].hq = 10; t.s.players[1].hq = 15;
-  for (const id of ['tank', 'ftr', 'smoke']) t.put(1, id);
+  for (const id of ['tank', 'ftr', 'smoke', 'guard']) t.put(1, id);
+  if (/"friendly"[^}]*"fighter"/.test(JSON.stringify(c))) t.put(0, 'ftr');
+  if (need.includes('FEWER_UNITS')) t.s.players[0].support = [];
   if (c.type === 'countermeasure') {
     const r = c.counter!, src = r.sourceTypes?.[0] ?? 'infantry';
     const f = new Table(); f.s.players[1].hq = 10; f.counter(1, c.id); f.put(1, 'inf');
@@ -46,33 +49,33 @@ describe('內建卡牌', () => {
       expect(effectText(c, core)).not.toMatch(/undefined|NaN/);
       if (c.effects?.length) expect(effectText(c, core).length).toBeGreaterThan(3);
     }
-    expect(core.all().length).toBeGreaterThanOrEqual(163);
+    expect(core.all().length).toBeGreaterThanOrEqual(263);
   });
   it('標成 TESTED 的每一張卡都真的在引擎裡打出過，效果有產生事件', () => {
     for (const c of core.all().filter((x) => x.status === 'TESTED')) {
       const log = exercise(c);
       if (c.effects?.some((e) => e.trigger === 'ON_DEPLOY' || e.trigger === 'ON_PLAY'))
-        expect([c.id, /DAMAGE|HEAL|STATS|DRAW|KREDIT|SUMMON|TRANSFORM|RETURN|DISCARD|COPY|COST_REDUCED|READY|KEYWORD|DEATH/.test(log.split(']').at(-1)!)]).toEqual([c.id, true]);
+        expect([c.id, /DAMAGE|HEAL|STATS|DRAW|KREDIT|SUMMON|TRANSFORM|RETURN|DISCARD|COPY|COST_REDUCED|READY|KEYWORD|DEATH|SUPPRESSED|RETREAT/.test(log.split(']').at(-1)!)]).toEqual([c.id, true]);
       if (c.effects?.some((e) => e.trigger === 'DELAYED')) expect(log).toContain('DELAY_SET');
     }
   });
   it('場上觸發的卡，觸發時機到了也會真的發動', () => {
     // 個別觸發時機的行為在 effects.test.ts 驗證；這裡確認每張卡的觸發資料接得上引擎
-    for (const c of core.all().filter((x) => isUnitType(x.type) && x.effects?.some((e) => e.trigger !== 'ON_DEPLOY'))) {
-      const t = new Table(); const front = c.type === 'infantry' || c.type === 'tank';
+    for (const c of core.all().filter((x) => isUnitType(x.type))) for (const e of c.effects ?? []) {
+      if (e.trigger === 'ON_DEPLOY' || e.trigger === 'PASSIVE') continue; // 光環在 effects.test.ts
+      const t = new Table(); t.s.players[0].hq = 10; const front = c.type === 'infantry' || c.type === 'tank';
       const u = t.put(0, c.id); t.put(1, 'big'); t.put(0, 'tank').damage = 2;
+      if (/"side":"enemy"[^}]*"line":"front"/.test(JSON.stringify(e))) t.put(1, 'big', 'front');
       const seen: string[] = [];
       const rec = (r: { events: Array<{ type: string }> }) => seen.push(...r.events.map((e) => e.type));
-      const e = c.effects!.find((x) => x.trigger !== 'ON_DEPLOY')!;
-      if (e.trigger === 'PASSIVE') continue; // 光環在 effects.test.ts
       if (e.trigger === 'ON_TURN_END') rec(t.do({ type: 'END_TURN', player: 0 }));
       if (e.trigger === 'ON_TURN_START') { t.do({ type: 'END_TURN', player: 0 }); rec(t.do({ type: 'END_TURN', player: 1 })); }
       if ((e.trigger === 'ON_MOVE' || e.trigger === 'ON_FRONTLINE_CAPTURE') && front) rec(t.do({ type: 'MOVE', player: 0, uid: u.uid }));
       if (e.trigger === 'ON_ORDER_PLAYED') rec(t.do({ type: 'PLAY_CARD', player: 0, uid: t.hand(0, 'us_arsenal') }));
-      if (e.trigger === 'ON_ATTACK') { t.do({ type: 'MOVE', player: 0, uid: u.uid }); t.do({ type: 'END_TURN', player: 0 }); t.do({ type: 'END_TURN', player: 1 }); rec(t.do({ type: 'ATTACK', player: 0, uid: u.uid, target: t.s.players[1].support[0]!.uid })); }
+      if (e.trigger === 'ON_ATTACK') { if (front) t.do({ type: 'MOVE', player: 0, uid: u.uid }); t.do({ type: 'END_TURN', player: 0 }); t.do({ type: 'END_TURN', player: 1 }); rec(t.do({ type: 'ATTACK', player: 0, uid: u.uid, target: t.s.players[1].support[0]!.uid })); }
       if (e.trigger === 'ON_DEFEND' || e.trigger === 'ON_DEATH') { t.s.active = 1; const a = t.put(1, 'bmb'); if (e.trigger === 'ON_DEATH') { t.unit(u.uid)!.damage = t.unit(u.uid)!.maxDefense - 1; } rec(t.do({ type: 'ATTACK', player: 1, uid: a.uid, target: u.uid })); }
       if (e.trigger === 'ON_UNIT_DESTROYED') { const v = t.put(1, 'inf'); t.unit(v.uid)!.damage = 2; rec(t.do({ type: 'PLAY_CARD', player: 0, uid: t.hand(0, 'de_kessel'), target: v.uid })); }
-      const want = { DAMAGE: 'DAMAGE', HEAL: 'HEAL', BUFF: 'STATS', DRAW: 'DRAW' }[e.actions[0]!.action as 'DAMAGE'];
+      const want = { DAMAGE: 'DAMAGE', HEAL: 'HEAL', BUFF: 'STATS', DRAW: 'DRAW', DEBUFF: 'STATS', SUPPRESS: 'SUPPRESSED', SET_KEYWORD: 'KEYWORD_ADDED' }[e.actions[0]!.action as 'DAMAGE'];
       expect([c.id, seen.includes(want!)]).toEqual([c.id, true]);
     }
   });

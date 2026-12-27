@@ -17,7 +17,7 @@ export type Trigger = (typeof TRIGGERS)[number];
 
 export const ACTIONS = [
   'DAMAGE', 'HEAL', 'BUFF', 'DEBUFF', 'DRAW', 'DISCARD', 'DESTROY', 'SUMMON', 'TRANSFORM', 'RETURN_TO_HAND',
-  'ADD_KREDIT', 'REDUCE_COST', 'COPY', 'RANDOM_EFFECT', 'SET_KEYWORD', 'REMOVE_KEYWORD', 'READY', 'CANCEL',
+  'ADD_KREDIT', 'REDUCE_COST', 'COPY', 'RANDOM_EFFECT', 'SET_KEYWORD', 'REMOVE_KEYWORD', 'READY', 'SUPPRESS', 'RETREAT', 'CANCEL',
 ] as const;
 export type ActionName = (typeof ACTIONS)[number];
 
@@ -42,6 +42,8 @@ export interface TargetRequirement { side: Side; filter?: TargetFilter; includeH
 
 export type EffectTarget =
   | { kind: 'chosen' | 'self' | 'eventSource' | 'eventTarget' }
+  /** 同一條線上緊鄰自己左右的友軍，總部不算 */
+  | { kind: 'adjacent' }
   | { kind: 'hq'; side: 'friendly' | 'enemy' }
   | { kind: 'all'; side: Side; filter?: TargetFilter }
   | { kind: 'random'; side: Side; count: number; filter?: TargetFilter };
@@ -61,11 +63,18 @@ export interface EffectAction {
   keyword?: KeywordId;
   value?: number;
   cardId?: string;
+  /** DRAW：只抽這種卡，牌庫裡沒有就不抽 */
+  cardType?: CardType;
   options?: EffectAction[][];
 }
 
 export type Condition =
   | { type: 'CONTROLS_FRONT' }
+  | { type: 'ENEMY_CONTROLS_FRONT' }
+  /** 我方單位比敵方少 */
+  | { type: 'FEWER_UNITS' }
+  /** 我方總部防禦比敵方低 */
+  | { type: 'LOWER_HQ' }
   | { type: 'HQ_AT_MOST'; amount: number }
   | { type: 'FRIENDLY_UNITS_AT_LEAST'; amount: number }
   | { type: 'MAX_KREDIT_AT_LEAST'; amount: number }
@@ -118,6 +127,8 @@ export interface CardDef {
   art?: string;
   look?: CardLook;
 }
+/** 內建卡用的系列代號，匯入和同步的卡不能用 */
+export const BUILTIN_SETS: readonly string[] = ['core', 'reinforce'];
 export interface CardFile { schemaVersion: number; cards: CardDef[] }
 
 export const isUnitType = (t: CardType): t is UnitType => (UNIT_TYPES as readonly string[]).includes(t);

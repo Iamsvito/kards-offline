@@ -1,5 +1,5 @@
 import type { ActionTable } from '../EffectRegistry';
-import { buildUnit, discardUnitCard, makeCard, placeUnit, removeUnit, supportOpenFor } from '../../engine/mutations';
+import { buildUnit, discardUnitCard, enterSupport, makeCard, placeUnit, removeUnit, supportOpenFor } from '../../engine/mutations';
 import { locate } from '../../engine/GameState';
 import { RULES } from '../../engine/rules';
 import { UNIT_TARGETS } from './damage';
@@ -19,11 +19,24 @@ export const unitActions: ActionTable = {
       for (const t of targets()) {
         const at = locate(b.s, t);
         if (!at || !a.cardId) continue;
-        const { sick, moved, attacks } = at.unit;
+        const { sick, moved, attacks, pinned } = at.unit;
         Object.assign(at.unit, buildUnit(b, a.cardId, at.owner, at.unit.uid));
         if (!at.unit.keywords.blitz) at.unit.sick = sick;
-        at.unit.moved = moved; at.unit.attacks = attacks;
+        at.unit.moved = moved; at.unit.attacks = attacks; at.unit.pinned = pinned;
         b.bus.emit({ type: 'TRANSFORM', player: at.owner, target: t, targetCardId: a.cardId });
+      }
+    },
+  },
+  /** 後撤：從前線退回自己支援線的最右邊；支援線滿了就留在原地。不算移動，不觸發「移動時」 */
+  RETREAT: {
+    required: ['target'], targets: [...UNIT_TARGETS],
+    run: (b, _a, _ctx, targets) => {
+      for (const t of targets()) {
+        const at = locate(b.s, t);
+        if (at?.line !== 'front' || !supportOpenFor(b, at.owner)) continue;
+        removeUnit(b, t);
+        enterSupport(b, at.unit);
+        b.bus.emit({ type: 'RETREAT', player: at.owner, target: t, targetCardId: at.unit.cardId });
       }
     },
   },

@@ -3,6 +3,7 @@ import { matchesFilter } from '../effects/TargetSelector';
 import type { View } from './Battle';
 import { locate, unitsOf, type CardInstance, type PlayerId, type Unit } from './GameState';
 import { mechanicsOf } from './keywords';
+import { adjacentTo } from './placement';
 import { getTerrain } from './rules';
 
 /** 走過場上所有光環（PASSIVE）的動作 */
@@ -16,7 +17,7 @@ export function attackOf(v: View, u: Unit): number {
   let n = u.attack + u.tempAttack;
   for (const { m } of mechanicsOf(u)) n += m.attackBonus?.(v.s, u) ?? 0;
   for (const { src, a } of passives(v, u.owner))
-    if (a.action === 'BUFF' && a.target?.kind === 'all' && matchesFilter(v, u, a.target.filter, src.uid)) n += a.attack ?? 0;
+    if (a.action === 'BUFF' && (a.target?.kind === 'adjacent' ? adjacentTo(v.s, src.uid).includes(u.uid) : a.target?.kind === 'all' && matchesFilter(v, u, a.target.filter, src.uid))) n += a.attack ?? 0;
   if (n > 0) n += getTerrain(v.s.terrain).mods.attack?.[u.type] ?? 0;
   return Math.max(0, n);
 }

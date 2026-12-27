@@ -1,5 +1,5 @@
 import type { LineName } from '../cards/Card';
-import { hqRef, type GameState, type PlayerId, type Ref } from './GameState';
+import { hqOwner, hqRef, locate, type GameState, type PlayerId, type Ref } from './GameState';
 import { hasMechanic } from './keywords';
 
 /**
@@ -15,6 +15,13 @@ export function lineOrder(s: GameState, p: PlayerId, line: LineName): Ref[] {
   const row: Ref[] = s.players[p].support.map((u) => u.uid);
   row.splice(s.players[p].hqIndex, 0, hqRef(p));
   return row;
+}
+/** 緊鄰這個單位左右的友軍。中間隔著總部就不算相鄰，和守備的判定一致。 */
+export function adjacentTo(s: GameState, uid: Ref): Ref[] {
+  const at = locate(s, uid);
+  if (!at) return [];
+  const row = lineOrder(s, at.owner, at.line), i = row.indexOf(uid);
+  return [row[i - 1], row[i + 1]].filter((r): r is Ref => r !== undefined && hqOwner(r) === null);
 }
 /** 守備單位的建議位置：支援線放在總部旁邊還沒有守備的那一側，前線放中間，一次保護兩邊 */
 export function guardSlot(s: GameState, p: PlayerId, line: LineName): number {

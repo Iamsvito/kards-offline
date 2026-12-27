@@ -14,8 +14,9 @@ const inList = (list: readonly string[], x: unknown): boolean => typeof x === 's
 const isInt = (x: unknown, lo: number, hi = 999): boolean => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi;
 
 const CARD_KEYS = ['id', 'name', 'nation', 'type', 'cost', 'rarity', 'set', 'status', 'opCost', 'attack', 'defense', 'keywords', 'target', 'effects', 'counter', 'token', 'flavor', 'pendingText', 'art', 'look'];
-const TARGET_KINDS = ['chosen', 'self', 'eventSource', 'eventTarget', 'hq', 'all', 'random'];
-const CONDITIONS = ['CONTROLS_FRONT', 'HQ_AT_MOST', 'FRIENDLY_UNITS_AT_LEAST', 'MAX_KREDIT_AT_LEAST', 'HAND_AT_MOST'];
+const TARGET_KINDS = ['chosen', 'self', 'eventSource', 'eventTarget', 'adjacent', 'hq', 'all', 'random'];
+const PLAIN_CONDITIONS = ['CONTROLS_FRONT', 'ENEMY_CONTROLS_FRONT', 'FEWER_UNITS', 'LOWER_HQ'];
+const CONDITIONS = [...PLAIN_CONDITIONS, 'HQ_AT_MOST', 'FRIENDLY_UNITS_AT_LEAST', 'MAX_KREDIT_AT_LEAST', 'HAND_AT_MOST'];
 /** 這些觸發沒有「事件的單位」可以指 */
 const NO_EVENT_UNIT = ['ON_PLAY', 'ON_DEPLOY', 'ON_TURN_START', 'ON_TURN_END', 'DELAYED', 'PASSIVE', 'ON_ORDER_PLAYED'];
 
@@ -45,6 +46,7 @@ function checkTarget(k: Checker, t: unknown, kinds: readonly string[], trigger: 
     k.need(trigger === 'ON_PLAY' || trigger === 'ON_DEPLOY', `${where}只有打出或部署時才能選目標`);
   }
   if (kind === 'self') k.need(isUnitType(card.type as CardDef['type']) && trigger !== 'DELAYED', `${where}不能指向自己`);
+  if (kind === 'adjacent') k.need(isUnitType(card.type as CardDef['type']) && trigger !== 'DELAYED' && trigger !== 'ON_DEATH', `${where}這時候沒有相鄰的友軍`);
   if (kind === 'eventSource' || kind === 'eventTarget') k.need(!NO_EVENT_UNIT.includes(trigger), `${where}在這個時機沒有事件單位`);
   if (kind === 'hq') k.need(inList(['friendly', 'enemy'], t.side), `${where}的總部要寫 friendly 或 enemy`);
   if (kind === 'all' || kind === 'random') { k.need(inList(['friendly', 'enemy', 'any'], t.side), `${where}的陣營不對`); checkFilter(k, t.filter, where); }
@@ -65,11 +67,12 @@ function checkAction(k: Checker, a: unknown, trigger: string, card: Raw, where: 
   if (a.side !== undefined) k.need(inList(['friendly', 'enemy'], a.side), `${where}的 side 不對`);
   if (a.scope !== undefined) k.need(inList(['all', 'random'], a.scope), `${where}的 scope 不對`);
   if (a.keyword !== undefined) k.need(typeof a.keyword === 'string' && isKeyword(a.keyword), `${where}的關鍵字不認得`);
+  if (a.cardType !== undefined) k.need(inList(CARD_TYPES, a.cardType), `${where}的卡牌種類不對`);
   if (a.cardId !== undefined && db) { const c = db.find(String(a.cardId)); k.need(c !== undefined && isUnitType(c.type), `${where}指到不存在的單位卡「${String(a.cardId)}」`); }
   if (a.target !== undefined && h.targets) checkTarget(k, a.target, h.targets, trigger, card, where);
   if (trigger === 'PASSIVE') {
     k.need(h.passive === true, `${where}不能當在場效果`);
-    if (a.action === 'BUFF') k.need(a.defense === 0 && isObj(a.target) && a.target.kind === 'all' && a.target.side === 'friendly', `${where}的在場加成只支援友方攻擊力`);
+    if (a.action === 'BUFF') k.need(a.defense === 0 && isObj(a.target) && (a.target.kind === 'adjacent' || (a.target.kind === 'all' && a.target.side === 'friendly')), `${where}的在場加成只支援友方攻擊力`);
   }
   if (a.action === 'CANCEL') k.need(trigger === 'ON_COUNTER' && isObj(card.counter) && (card.counter.on === 'ATTACK' || card.counter.on === 'ORDER'), `${where}只有對付攻擊或指令的反制能取消行動`);
   if (a.options !== undefined) {
@@ -93,7 +96,7 @@ function checkEffect(k: Checker, e: unknown, i: number, card: Raw, db: CardDatab
   if (e.priority !== undefined) k.need(Number.isInteger(e.priority), `${where}的 priority 要是整數`);
   if (e.condition !== undefined) {
     const c = e.condition;
-    if (k.need(isObj(c) && inList(CONDITIONS, c.type), `${where}的條件不認得`) && isObj(c) && c.type !== 'CONTROLS_FRONT') k.need(isInt(c.amount, 0), `${where}的條件要有 amount`);
+    if (k.need(isObj(c) && inList(CONDITIONS, c.type), `${where}的條件不認得`) && isObj(c) && !PLAIN_CONDITIONS.includes(c.type as string)) k.need(isInt(c.amount, 0), `${where}的條件要有 amount`);
   }
   if (k.need(Array.isArray(e.actions) && e.actions.length > 0 && e.actions.length <= 8, `${where}要有 1 到 8 個動作`))
     (e.actions as EffectAction[]).forEach((a) => checkAction(k, a, trig, card, where, db, 0));

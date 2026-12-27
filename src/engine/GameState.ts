@@ -34,6 +34,8 @@ export interface Unit {
   sick: boolean;
   moved: boolean;
   attacks: number;
+  /** 被壓制到第幾個回合（含）；0 代表沒有 */
+  pinned: number;
   /** 上一次用掉伏擊的回合 */
   ambushTurn: number;
   entrenched: boolean;
@@ -107,6 +109,7 @@ export function unitsOf(s: GameState, p: PlayerId): Unit[] {
   return s.front.owner === p ? [...s.players[p].support, ...s.front.units] : s.players[p].support;
 }
 export const allUnits = (s: GameState): Unit[] => [...unitsOf(s, s.active), ...unitsOf(s, other(s.active))];
+export const isPinned = (s: GameState, u: Unit): boolean => u.pinned >= s.turn;
 export const defenseOf = (u: Unit): number => u.maxDefense - u.damage;
 
 const cloneUnit = (u: Unit): Unit => ({ ...u, keywords: { ...u.keywords }, used: { ...u.used } });

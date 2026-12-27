@@ -24,6 +24,7 @@ function who(t: EffectTarget | undefined, c: CardDef): string {
     case 'self': return '自己';
     case 'eventSource': return c.type === 'countermeasure' ? '該單位' : '觸發的單位';
     case 'eventTarget': return '攻擊目標';
+    case 'adjacent': return '相鄰的友軍';
     case 'hq': return t.side === 'friendly' ? '我方總部' : '敵方總部';
     case 'all': return `所有${noun(t.side, t.filter)}`;
     case 'random': return `隨機 ${t.count} 個${noun(t.side, t.filter)}`;
@@ -41,7 +42,7 @@ function describeAction(a: EffectAction, c: CardDef, db: CardDatabase, seen: { c
     case 'HEAL': return `${t}回復 ${a.amount} 點防禦`;
     case 'BUFF': return `${t} +${a.attack}/+${a.defense}${until}`;
     case 'DEBUFF': return `${t} ${signed(a.attack ?? 0, '-')}/${signed(a.defense ?? 0, '-')}${until}`;
-    case 'DRAW': return `${a.side === 'enemy' ? '對手' : ''}抽 ${a.count} 張牌`;
+    case 'DRAW': return `${a.side === 'enemy' ? '對手' : ''}抽 ${a.count} 張${a.cardType ? TYPE_NAMES[a.cardType] : ''}牌`;
     case 'DISCARD': return `${a.side === 'enemy' ? '對手' : '你'}隨機棄掉 ${a.count} 張手牌`;
     case 'DESTROY': return `擊毀${t}`;
     case 'SUMMON': return `在支援線部署 ${a.count} 個${name(a.cardId)}`;
@@ -54,6 +55,8 @@ function describeAction(a: EffectAction, c: CardDef, db: CardDatabase, seen: { c
     case 'SET_KEYWORD': return `${t}獲得「${a.keyword ? keywordInfo(a.keyword).name : ''}${a.value && a.value > 1 ? ` ${a.value}` : ''}」`;
     case 'REMOVE_KEYWORD': return `${t}失去「${a.keyword ? keywordInfo(a.keyword).name : ''}」`;
     case 'READY': return `${t}這回合可以再行動`;
+    case 'SUPPRESS': return `壓制${t}（下回合不能行動）`;
+    case 'RETREAT': return `讓${t}後撤到支援線`;
     case 'CANCEL': return '取消這次行動';
   }
 }
@@ -75,6 +78,9 @@ function conditionText(c: Condition | undefined): string {
   if (!c) return '';
   switch (c.type) {
     case 'CONTROLS_FRONT': return '如果你控制前線，';
+    case 'ENEMY_CONTROLS_FRONT': return '如果敵方控制前線，';
+    case 'FEWER_UNITS': return '如果單位比對手少，';
+    case 'LOWER_HQ': return '如果總部防禦落後，';
     case 'HQ_AT_MOST': return `如果你的總部防禦在 ${c.amount} 以下，`;
     case 'FRIENDLY_UNITS_AT_LEAST': return `如果你有 ${c.amount} 個以上的單位，`;
     case 'MAX_KREDIT_AT_LEAST': return `如果你的補給上限達到 ${c.amount}，`;

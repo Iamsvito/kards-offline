@@ -165,3 +165,55 @@ describe('連鎖與反制', () => {
     expect(t.s.players[0].hq).toBe(18); expect(t.s.players[0].hand.some((c) => c.uid === uid)).toBe(false); expect(t.s.players[0].discard.some((c) => c.uid === uid && c.paid === undefined)).toBe(true);
   });
 });
+
+describe('壓制、後撤、相鄰和落後時的條件', () => {
+  const pin = order('pin', [{ action: 'SUPPRESS', target: chosen }], { side: 'any' }), back = order('back', [{ action: 'RETREAT', target: chosen }], { side: 'any', filter: { line: 'front' } });
+  it('壓制敵人：它的下個回合不能移動和攻擊，再下個回合恢復；照樣會反擊', () => {
+    const t = new Table([pin]), e = t.put(1, 'ftr'), a = t.put(0, 'ftr');
+    play(t, 'pin', e.uid); t.do({ type: 'ATTACK', player: 0, uid: a.uid, target: e.uid }); expect(t.unit(a.uid)?.damage).toBe(2);
+    end(t);
+    expect(t.act({ type: 'ATTACK', player: 1, uid: e.uid, target: 'hq0' }).reason).toContain('壓制');
+    expect(t.act({ type: 'MOVE', player: 1, uid: e.uid }).reason).toContain('壓制');
+    end(t); end(t);
+    expect(t.act({ type: 'ATTACK', player: 1, uid: e.uid, target: 'hq0' }).ok).toBe(true);
+  });
+  it('在擁有者自己的回合被壓制，會連下個回合也不能動；READY 可以解除', () => {
+    const t = new Table([pin, order('rdy', [{ action: 'READY', target: chosen }], { side: 'friendly' })]), a = t.put(0, 'ftr');
+    play(t, 'pin', a.uid); end(t); end(t); expect(t.act({ type: 'ATTACK', player: 0, uid: a.uid, target: 'hq1' }).ok).toBe(false);
+    play(t, 'rdy', a.uid); expect(t.act({ type: 'ATTACK', player: 0, uid: a.uid, target: 'hq1' }).ok).toBe(true);
+    const b = new Table([pin]), x = b.put(0, 'ftr'); play(b, 'pin', x.uid); for (let i = 0; i < 4; i++) end(b);
+    expect(b.act({ type: 'ATTACK', player: 0, uid: x.uid, target: 'hq1' }).ok).toBe(true);
+  });
+  it('後撤：退回支援線、清空前線，不觸發「移動時」；支援線滿了就留在原地', () => {
+    const t = new Table([back, unit('mv', { trigger: 'ON_MOVE', actions: [ping] })]), a = t.put(0, 'mv', 'front');
+    play(t, 'back', a.uid); expect(t.s.front.owner).toBeNull(); expect(t.s.players[0].support.map((u) => u.uid)).toEqual([a.uid]); expect(t.s.players[1].hq).toBe(20);
+    const b = t.put(0, 'inf', 'front'); for (let i = 0; i < 3; i++) t.put(0, 'inf');
+    play(t, 'back', b.uid); expect(t.s.front.units.map((u) => u.uid)).toEqual([b.uid]);
+  });
+  it('反制可以把推進到前線的單位打退', () => {
+    const t = new Table([counter('blow', { on: 'MOVE' }, [{ action: 'RETREAT', target: { kind: 'eventSource' } }, { action: 'SUPPRESS', target: { kind: 'eventSource' } }])]); t.counter(1, 'blow');
+    const a = t.put(0, 'tank'); t.do({ type: 'MOVE', player: 0, uid: a.uid });
+    expect(t.s.front.owner).toBeNull(); expect(t.act({ type: 'MOVE', player: 0, uid: a.uid }).ok).toBe(false);
+  });
+  it('相鄰：只有緊鄰的友軍，隔著總部不算；光環跟著位置走', () => {
+    const t = new Table([unit('lead', { trigger: 'PASSIVE', actions: [{ action: 'BUFF', target: { kind: 'adjacent' }, attack: 1, defense: 0 }] }), unit('nurse', { trigger: 'ON_TURN_END', actions: [{ action: 'HEAL', target: { kind: 'adjacent' }, amount: 1 }] })]);
+    const a = t.put(0, 'inf'), l = t.put(0, 'lead'), n = t.put(0, 'nurse'), far = t.put(0, 'inf');
+    const atk = () => [a, l, n, far].map((u) => attackOf(t, t.unit(u.uid)!));
+    expect(atk()).toEqual([3, 2, 3, 2]);
+    t.s.players[0].hqIndex = 1; expect(atk()).toEqual([2, 2, 3, 2]);
+    for (const u of [a, l, far]) t.unit(u.uid)!.damage = 2;
+    end(t); expect([a, l, far].map((u) => t.unit(u.uid)!.damage)).toEqual([2, 1, 1]);
+  });
+  it('落後時的條件：敵方控制前線、單位較少、總部較低', () => {
+    const c = (id: string, type: 'ENEMY_CONTROLS_FRONT' | 'FEWER_UNITS' | 'LOWER_HQ') => order(id, [{ action: 'ADD_KREDIT', amount: 1 }], undefined, { condition: { type } });
+    const t = new Table([c('f', 'ENEMY_CONTROLS_FRONT'), c('u', 'FEWER_UNITS'), c('h', 'LOWER_HQ')]);
+    const gain = (id: string) => play(t, id).events.some((e) => e.type === 'KREDIT');
+    expect(['f', 'u', 'h'].map(gain)).toEqual([false, false, false]);
+    t.put(1, 'inf', 'front'); t.s.players[0].hq = 19; expect(['f', 'u', 'h'].map(gain)).toEqual([true, true, true]);
+  });
+  it('抽指定種類：只抽那種卡，沒有就不抽也不扣血', () => {
+    const t = new Table([order('dt', [{ action: 'DRAW', count: 2, cardType: 'tank' }])]), pl = () => t.s.players[0];
+    pl().deck = ['inf', 'tank', 'art'].map((cardId, i) => ({ uid: `d${i}`, cardId, costMod: 0 }));
+    play(t, 'dt'); expect(pl().hand.map((c) => c.cardId)).toEqual(['tank']); expect(pl().deck.map((c) => c.cardId)).toEqual(['inf', 'art']); expect(pl().hq).toBe(20);
+  });
+});

@@ -10,12 +10,15 @@ export function unitValue(v: View, u: Unit): number {
   for (const k in u.keywords) n += KEYWORD_VALUE[k] ?? 0;
   if (!isGround(u)) n += 1;
   if (v.db.get(u.cardId).effects?.some((e) => e.trigger !== 'ON_DEPLOY')) n += 1.2;
+  // 下個回合動不了的單位，價值打折
+  if (u.pinned > v.s.turn) n -= attackOf(v, u) * 0.7;
   return n;
 }
 /** 這一方下個回合能對敵方總部造成的傷害（粗估，會考慮守備和戰鬥機攔截） */
 export function hqPressure(v: View, p: PlayerId): number {
   const hq = hqRef(other(p)), holdsFront = v.s.front.owner === p || v.s.front.owner === null;
   return unitsOf(v.s, p).reduce((sum, u) => {
+    if (u.pinned > v.s.turn) return sum;
     const reach = !isGround(u) || v.s.front.units.includes(u) || (u.type === 'tank' && holdsFront);
     return sum + (reach && coversOf(v.s, u, hq).length === 0 ? attackOf(v, u) * maxAttacksOf(u) : 0);
   }, 0);

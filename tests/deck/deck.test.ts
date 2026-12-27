@@ -43,7 +43,7 @@ describe('牌組', () => {
   it('搜尋、篩選、排序', () => {
     expect(queryCards(core, { nations: ['france'] }).every((c) => c.nation === 'france')).toBe(true);
     expect(queryCards(core, { text: '重甲' }).some((c) => c.id === 'de_tiger')).toBe(true);
-    expect(queryCards(core, { types: ['countermeasure'] })).toHaveLength(10);
+    expect(queryCards(core, { types: ['countermeasure'] })).toHaveLength(core.all().filter((c) => c.type === 'countermeasure').length);
     const costs = queryCards(core, { sort: 'cost' }).map((c) => c.cost);
     expect(costs).toEqual([...costs].sort((a, b) => a - b));
     expect(queryCards(core, { cost: 7 }).every((c) => c.cost >= 7)).toBe(true);
@@ -55,7 +55,7 @@ describe('牌組', () => {
     expect(ids({ status: 'DATA_READY' })).toEqual(['x_b']);
     expect(ids({ set: 'workshop', status: 'DATA_READY' })).toEqual([]);
     expect(ids({ set: null, status: null })).toHaveLength(queryCards(db, {}).length);
-    expect(setsOf([...queryCards(db, {}), { set: 'zz' }])).toEqual(['core', 'workshop', 'imported', 'zz']);
+    expect(setsOf([...queryCards(db, {}), { set: 'zz' }])).toEqual(['core', 'reinforce', 'workshop', 'imported', 'zz']);
     expect([setName('core'), setName('zz')]).toEqual(['基本系列', 'zz']);
   });
   it('搜尋編號、未完成的效果原文和歷史介紹；空白分開的字都要符合', () => {
