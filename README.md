@@ -50,7 +50,8 @@
 
 ## 新增卡牌到遊戲
 
-把工坊或圖鑑匯出的 JSON 放進 [catalog/](catalog/README.md)，每天會自動同步，也可以在設定頁按「立即同步」。
+- 每台裝置都要有：用 `tools/上傳卡牌到GitHub.bat` 把工坊匯出的檔案送上 GitHub，說明在 [catalog/](catalog/README.md)。
+- 只用一場：在對戰設定畫面按「從電腦上傳卡牌」。
 
 ## 常改的地方
 

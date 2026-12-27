@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useBattle, viewerOf } from '../../app/battleStore';
+import { useLibrary } from '../../app/libraryStore';
 import { useOnline } from '../../app/onlineStore';
 import { go } from '../../app/router';
 import type { GameEvent } from '../../engine/EventBus';
@@ -22,7 +23,7 @@ export function Results() {
   const viewer = viewerOf(meta, state), single = meta.mode !== 'decktest' && meta.seats[viewer] === 'human';
   const title = state.winner === 'draw' || state.winner === null ? '平手' : single ? (state.winner === viewer ? '勝利' : '戰敗') : `${meta.names[state.winner]}獲勝`;
   const a = stats(engine.events, 0), b = stats(engine.events, 1);
-  const again = (): void => { const { config } = engine; useBattle.getState().start({ ...config, seed: Math.floor(Math.random() * 1e9) }, { ...meta, startedAt: Date.now() }); };
+  const again = (): void => { const { config } = engine; useBattle.getState().start({ ...config, seed: Math.floor(Math.random() * 1e9) }, { ...meta, startedAt: Date.now() }, { db: engine.db, items: useLibrary.getState().borrowed }); };
   const id = `replay-${meta.startedAt}`;
   return (
     <div className="results">

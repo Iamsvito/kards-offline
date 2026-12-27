@@ -69,8 +69,9 @@ export function queryCards(db: CardDatabase, q: CardQuery): CardDef[] {
     cost: (c) => c.cost, nation: (c) => order.indexOf(c.nation), type: (c) => CARD_TYPES.indexOf(c.type), rarity: (c) => -RARITIES.indexOf(c.rarity),
   };
   const key = keys[q.sort ?? 'cost'];
-  return db.collectible().filter((c) =>
-    (!q.nations?.length || q.nations.includes(c.nation)) && (!q.types?.length || q.types.includes(c.type)) && (!q.rarity || c.rarity === q.rarity)
+  // 自己工坊的卡放上 GitHub 後會再同步回來一張（代號多 s_），清單只列自己的那張
+  return db.collectible().filter((c) => !(c.id.startsWith('s_') && db.has(c.id.slice(2)))
+    && (!q.nations?.length || q.nations.includes(c.nation)) && (!q.types?.length || q.types.includes(c.type)) && (!q.rarity || c.rarity === q.rarity)
     && (q.cost === undefined || q.cost === null || (q.cost >= 7 ? c.cost >= 7 : c.cost === q.cost))
     && (!text || [c.name, ...keywordLabels(c), effectText(c, db)].some((s) => s.toLowerCase().includes(text))),
   ).sort((a, b) => key(a) - key(b) || a.cost - b.cost || a.id.localeCompare(b.id));

@@ -12,7 +12,9 @@ import { diffCards } from '../../src/cards/sync/diff';
 import { listVersions, readRepo } from '../../src/cards/sync/files';
 import { gameId, missingMechanics, toGameCards, type EffectMapping } from '../../src/cards/sync/gameCards';
 import { validateDeck } from '../../src/deck/DeckValidator';
-import { core } from '../helpers';
+import { queryCards } from '../../src/deck/DeckBuilder';
+import { buildPack } from '../../src/media/pack';
+import { core, mk } from '../helpers';
 import { dbOf, FakeProvider, fakeFetch, raw, src } from './helpers';
 
 const URL_ = 'https://cards.example/api/cards';
@@ -134,9 +136,20 @@ describe('儲存庫裡的同步程式', () => {
     expect(r.db).toMatchObject({ version: 3, cards: [{ cardId: 'a', cost: 2 }] }); expect(r.history.entries.map((e) => [e.to, e.reason])).toEqual([[3, 'rollback'], [2, 'sync'], [1, 'sync']]);
     expect(await listVersions(join(t.root, 'data/cards'))).toEqual([2, 1]);
   });
+  it('工坊「全部匯出」的作品包和 CSV 範本都能直接放；看不懂的效果標成沒做', async () => {
+    const t = await setup(), pack = buildPack('我的作品包', [mk('w_car', { set: 'workshop', status: 'EFFECT_IMPLEMENTED', look: { style: 'b_crayon', sounds: { enter: 'u_mine' } } })], [], true);
+    await writeFile(join(t.root, 'catalog/我的作品包.json'), JSON.stringify(pack)); await writeFile(join(t.root, 'catalog/卡.csv'), '名稱,國家,兵種,費用,效果\n怪獸,德國,步兵,3,噴火');
+    expect((await t.go()).code).toBe(0);
+    const g = toGameCards((await t.repo()).db.cards, {}, core);
+    expect(g.map((x) => x.status).sort()).toEqual(['EFFECT_IMPLEMENTED', 'EFFECT_UNMAPPED']);
+    expect(g.find((x) => x.source.cardId === 'w_car')?.card?.look).toEqual({ style: 'b_crayon' });
+    // 同一台裝置的工坊已經有這張時，清單不會出現兩張；代號和內建卡一樣的不收
+    const db = core.with([mk('w_car'), mk('s_w_car')]); expect(queryCards(db, {}).filter((c) => c.id.endsWith('w_car')).map((c) => c.id)).toEqual(['w_car']);
+    expect(toGameCards([src('jp_inf')], {}, core)[0]).toMatchObject({ card: null, missing: ['代號和內建卡重複'] });
+  });
   it('只看差異時不寫檔；空資料夾也正常', async () => {
     const t = await setup();
-    expect(await new CardSyncService(new FolderProvider('x', join(t.root, 'catalog'))).fetchAll()).toEqual([]);
+    expect(await new CardSyncService(new FolderProvider('x', join(t.root, 'catalog'), core)).fetchAll()).toEqual([]);
     await t.put(raw('a')); expect((await t.go('--dry-run')).text).toContain('新增 1'); expect((await t.repo()).db.version).toBe(0);
   });
   it('專案裡的資料庫是完整的，對應檔裡的卡都存在而且能用', async () => {

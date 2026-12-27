@@ -44,7 +44,7 @@ function relink(r: CardRules, ids: ReadonlySet<string>): CardRules {
 
 export function toGameCards(cards: readonly SourceCard[], mappings: EffectMappings, core: CardDatabase): GameCard[] {
   const ids = new Set(cards.map((c) => c.cardId));
-  const drafts = cards.map((c) => draft(c, mappings[c.cardId], ids));
+  const drafts = cards.map((c): GameCard => (core.has(c.cardId) ? { source: c, card: null, status: 'DATA_IMPORTED', missing: ['代號和內建卡重複'] } : draft(c, mappings[c.cardId], ids)));
   const known = core.with(drafts.flatMap((d) => (d.card ? [d.card] : [])));
   return drafts.map((d): GameCard => {
     if (!d.card || d.status === 'EFFECT_UNMAPPED') return d;

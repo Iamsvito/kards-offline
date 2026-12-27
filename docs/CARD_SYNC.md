@@ -22,6 +22,7 @@ catalog/*.json 或網址 → CardDataProvider → CardSyncService（讀完、換
 | 檔案 | 工作 |
 |---|---|
 | `src/cards/providers/CardDataProvider.ts` | 來源介面 |
+| `tools/upload-cards.ps1` | 在 Windows 上選檔送上 GitHub |
 | `providers/FolderProvider.ts`、`JsonCatalogProvider.ts` | 讀資料夾；讀網址（分頁、補抓完整資料） |
 | `providers/http.ts` | 逾時、重試（429、5xx、斷線）、請求間隔 |
 | `sync/CardSyncService.ts` | 同步，不寫檔 |
@@ -30,7 +31,16 @@ catalog/*.json 或網址 → CardDataProvider → CardSyncService（讀完、換
 | `sync/files.ts`、`cli.ts` | 儲存庫裡的檔案、指令 |
 | `storage/CardDbStorage.ts`、`app/cardDbStore.ts` | 瀏覽器裡的版本、立即同步 |
 
-規則：
+## 上傳工具
+
+`tools/上傳卡牌到GitHub.bat` 會先檢查檔案、列出要蓋掉或取代的舊檔、確認後一次提交到 `catalog/`，再等檢查結果。登入用 GitHub 官方的 `gh`，憑證由它保管，工具不會讀取或儲存。
+
+## 只用一場的卡
+
+對戰設定畫面可以從電腦上傳卡牌，組成「上傳的卡」這副牌。這些卡不寫進圖鑑或資料庫，只跟著那場對局的存檔和重播走，所以中途關掉也接得回來。按「再打一場」會沿用。
+
+## 規則
+
 
 - 任何一張卡不合法、代號重複、張數和來源說的不同，整批都不收，原本的資料不動。
 - 一次移除超過 5 張而且超過一半，視為來源有問題，要手動允許。

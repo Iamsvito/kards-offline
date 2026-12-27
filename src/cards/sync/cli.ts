@@ -5,6 +5,7 @@ import type { CardDataProvider } from '../providers/CardDataProvider';
 import { FolderProvider } from '../providers/FolderProvider';
 import { jsonClient } from '../providers/http';
 import { JsonCatalogProvider } from '../providers/JsonCatalogProvider';
+import type { CardDatabase } from '../CardDatabase';
 import { loadBuiltinCards } from '../CardLoader';
 import { CardSyncService, SyncError } from './CardSyncService';
 import { diffCards, makeReport } from './diff';
@@ -17,6 +18,7 @@ import type { SyncReport } from './types';
 export async function main(args: string[], root: string, env: NodeJS.ProcessEnv = process.env, log: (s: string) => void = console.log): Promise<number> {
   const dir = join(root, 'data/cards'), json = async (f: string): Promise<unknown> => JSON.parse(await readFile(join(root, f), 'utf8'));
   try {
+    const core = loadBuiltinCards();
     const before = await readRepo(dir), rollback = args.includes('--rollback');
     let report: SyncReport, db = before.db;
     if (rollback) {
@@ -26,12 +28,12 @@ export async function main(args: string[], root: string, env: NodeJS.ProcessEnv 
       db = { ...old, version: before.db.version + 1 };
       report = makeReport(before.db, db, diffCards(before.db.cards, old.cards), new Date().toISOString(), source, 'rollback');
     } else {
-      const r = await new CardSyncService(makeProvider(await json('data/sync/source.json'), root), { onProgress: log, allowLargeRemoval: args.includes('--allow-large-removal') }).run(before.db);
+      const r = await new CardSyncService(makeProvider(await json('data/sync/source.json'), root, core), { onProgress: log, allowLargeRemoval: args.includes('--allow-large-removal') }).run(before.db);
       ({ db, report } = r);
     }
     const changed = report.changes.length > 0;
     const { mappings } = (await json('data/effects/mappings.json')) as { mappings: EffectMappings };
-    const game = toGameCards(db.cards, mappings, loadBuiltinCards());
+    const game = toGameCards(db.cards, mappings, core);
     const text = [...reportText(report), ...effectText(game)].join('\n');
     log(text);
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${text}\n`);
@@ -45,9 +47,9 @@ export async function main(args: string[], root: string, env: NodeJS.ProcessEnv 
     return 1;
   }
 }
-export function makeProvider(raw: unknown, root: string): CardDataProvider {
+export function makeProvider(raw: unknown, root: string, core: CardDatabase): CardDataProvider {
   const c = raw as { provider?: string; name?: string; path?: string; url?: string };
-  if (c.provider === 'folder' && c.path) return new FolderProvider(c.name ?? c.path, join(root, c.path));
+  if (c.provider === 'folder' && c.path) return new FolderProvider(c.name ?? c.path, join(root, c.path), core);
   if (c.provider === 'json-catalog' && c.url?.startsWith('https://')) return new JsonCatalogProvider(c.name ?? c.url, c.url, jsonClient({ minIntervalMs: 300 }));
   throw new SyncError('data/sync/source.json 的來源設定不對');
 }

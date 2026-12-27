@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { MAX_FILE, readText } from '../../app/readText';
 import { go } from '../../app/router';
 import { useApp } from '../../app/store';
 import { exportJson } from '../../cards/CardLoader';
@@ -8,12 +9,6 @@ import { CardDetail, CardView } from '../Card/CardView';
 import { CardFilters } from '../DeckBuilder/CardFilters';
 import { Screen } from '../GameMenu/Screen';
 
-const MAX_FILE = 20 * 1024 * 1024;
-/** Excel 存的 CSV 常常是 Big5，不是 UTF-8 時改用 Big5 讀 */
-async function readText(f: File): Promise<string> {
-  const buf = await f.arrayBuffer();
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('big5').decode(buf); }
-}
 export function Collection() {
   const { db, customCards, importCards, deleteCard, userDecks, say } = useApp();
   const [q, setQ] = useState<CardQuery>({ sort: 'nation' }), [open, setOpen] = useState<string | null>(null);

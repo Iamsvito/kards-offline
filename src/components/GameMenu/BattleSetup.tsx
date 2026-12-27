@@ -8,6 +8,7 @@ import { DEFAULT_TERRAIN, TERRAINS } from '../../engine/rules';
 import { nations } from '../../nations/NationRegistry';
 import { MODE_NAMES, type Mode, type Seat } from '../../storage/SaveManager';
 import { nationStyle } from '../Card/CardView';
+import { OwnCards, UPLOAD_DECK, type OneBattle } from './OwnCards';
 import { Choice, Screen } from './Screen';
 
 const RANDOM = 'random';
@@ -26,13 +27,13 @@ export function DeckPicker({ label, value, onChange, decks, random }: { label: s
 
 export function BattleSetup({ mode: raw }: { mode: string }) {
   const mode: Mode = raw === 'custom' || raw === 'decktest' ? raw : 'training';
-  const { db, userDecks, say } = useApp();
-  const decks = allDecks(userDecks).filter((d) => validateDeck(d, db).ok);
+  const { db: saved, userDecks, say } = useApp(), [own, setOwn] = useState<OneBattle | null>(null);
+  const db = own?.db ?? saved, decks = [...(own ? [own.deck] : []), ...allDecks(userDecks)].filter((d) => validateDeck(d, db).ok);
   const [mine, setMine] = useState(decks[0]?.id ?? ''), [theirs, setTheirs] = useState(RANDOM);
   const [level, setLevel] = useState<Difficulty>('normal'), [terrain, setTerrain] = useState(DEFAULT_TERRAIN), [first, setFirst] = useState<'random' | '0' | '1'>('random');
   const [auto, setAuto] = useState<'human' | 'ai'>('human'), [seed, setSeed] = useState('');
   const start = (): void => {
-    const a = decks.find((d) => d.id === mine), b = theirs === RANDOM ? pick(decks) : decks.find((d) => d.id === theirs);
+    const a = decks.find((d) => d.id === mine), b = theirs === RANDOM ? pick(decks.filter((d) => d.id !== UPLOAD_DECK)) : decks.find((d) => d.id === theirs);
     if (!a || !b) { say('請先選牌組'); return; }
     if (seed && !/^\d{1,9}$/.test(seed)) { say('種子要是 1 到 9 位數字'); return; }
     const foe: Seat = mode === 'decktest' ? 'human' : level;
@@ -40,10 +41,12 @@ export function BattleSetup({ mode: raw }: { mode: string }) {
     useBattle.getState().start(
       { seed: seed ? Number(seed) : Math.floor(Math.random() * 1e9), terrain: terrain === RANDOM ? pick(TERRAINS).id : terrain, decks: [{ hq: a.hq, cards: a.cards }, { hq: b.hq, cards: b.cards }], ...(first === 'random' ? {} : { first: Number(first) as 0 | 1 }) },
       { mode, names: mode === 'decktest' ? [`甲　${a.name}`, `乙　${b.name}`] : [me === 'human' ? a.name : `${a.name}（電腦）`, b.name], seats: [me, foe], startedAt: Date.now() },
+      own ? { db: own.db, items: own.items } : undefined,
     );
   };
   return (
     <Screen title={MODE_NAMES[mode]} actions={<button type="button" className="primary" onClick={start}>開始對戰</button>}>
+      <OwnCards own={own} onChange={(o) => { setOwn(o); setMine(o ? o.deck.id : (allDecks(userDecks).find((d) => validateDeck(d, saved).ok)?.id ?? '')); if (!o && theirs === UPLOAD_DECK) setTheirs(RANDOM); }} />
       <DeckPicker label={mode === 'decktest' ? '甲方牌組' : '你的牌組'} value={mine} onChange={setMine} decks={decks} />
       <p className="muted">{decks.find((d) => d.id === mine)?.description} <button type="button" className="link" onClick={() => go('decks')}>編輯牌組</button></p>
       {mode !== 'decktest' && <><Choice<Difficulty> label="電腦難度" value={level} onChange={setLevel} options={DIFFICULTIES.map((d) => ({ id: d, name: DIFFICULTY_INFO[d].name }))} /><p className="muted">{DIFFICULTY_INFO[level].text}</p></>}
