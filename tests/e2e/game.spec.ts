@@ -180,3 +180,24 @@ test('單檔版直接開檔案就能玩', async ({ page }) => {
   await page.getByRole('button', { name: '開始對戰' }).click(); await expect(page.locator('.mull-cards')).toBeVisible();
   expect(err).toEqual([]);
 });
+
+test('圖鑑：搜尋、系列和效果狀態篩選、清除條件、完整詳情', async ({ page }, info) => {
+  const err = errors(page);
+  await page.goto('/#/collection');
+  const cards = page.locator('.card-grid .pool-card'), search = page.getByLabel('搜尋卡牌');
+  await expect(cards.first()).toBeVisible(); const total = await cards.count();
+  await page.locator('input[type=file]').setInputFiles({ name: '卡.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ schemaVersion: 1, cards: [{ id: 'x_river', name: '巨大蠟筆', nation: 'germany', type: 'order', cost: 2, rarity: 'rare', set: '河流', status: 'DATA_READY', pendingText: '畫出一條河' }] })) });
+  await expect(cards).toHaveCount(total + 1); await page.getByRole('button', { name: '知道了' }).click();
+  await page.getByLabel('系列').selectOption('河流'); await expect(cards).toHaveCount(1);
+  await page.getByLabel('系列').selectOption(''); await page.getByLabel('效果狀態').selectOption('DATA_READY'); await expect(cards).toHaveCount(1);
+  await page.getByRole('button', { name: '巨大蠟筆' }).click();
+  await expect(page.getByRole('dialog', { name: '巨大蠟筆' })).toContainText('畫出一條河'); await page.getByRole('button', { name: '關閉' }).click();
+  await page.getByRole('button', { name: '清除條件' }).click(); await expect(cards).toHaveCount(total + 1);
+  await noOverflow(page); await page.screenshot({ path: info.outputPath('collection.png') });
+  await search.fill('de_tiger'); await expect(cards).toHaveCount(1); await cards.click();
+  const detail = page.getByRole('dialog', { name: '虎式戰車' });
+  for (const [k, v] of [['國家', '德國'], ['類型', '坦克'], ['部署費用', '7'], ['行動費', '2'], ['攻擊', '6'], ['防禦', '7'], ['稀有度', '傳奇'], ['系列', '基本系列'], ['效果狀態', '通過自動測試'], ['編號', 'de_tiger']] as const)
+    await expect(detail.locator('.card-facts div', { has: page.getByText(k, { exact: true }) }).locator('dd')).toHaveText(v);
+  await expect(detail).toContainText('重甲 2'); await noOverflow(page); await page.screenshot({ path: info.outputPath('detail.png') });
+  expect(err).toEqual([]);
+});

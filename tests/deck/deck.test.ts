@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, autoFill, duplicateDeck, emptyDeck, exportDeck, importDeck, PRESET_DECKS, queryCards, removeCard, setAlly } from '../../src/deck/DeckBuilder';
+import { addCard, autoFill, duplicateDeck, emptyDeck, exportDeck, importDeck, PRESET_DECKS, queryCards, removeCard, setAlly, type CardQuery } from '../../src/deck/DeckBuilder';
+import { setName, setsOf } from '../../src/cards/labels';
 import { validateDeck } from '../../src/deck/DeckValidator';
 import { nations } from '../../src/nations/NationRegistry';
 import { core, mk } from '../helpers';
@@ -46,5 +47,25 @@ describe('牌組', () => {
     const costs = queryCards(core, { sort: 'cost' }).map((c) => c.cost);
     expect(costs).toEqual([...costs].sort((a, b) => a - b));
     expect(queryCards(core, { cost: 7 }).every((c) => c.cost >= 7)).toBe(true);
+  });
+  it('依系列、效果狀態篩選，可以和其他條件一起用', () => {
+    const db = core.with([mk('w_a', { set: 'workshop', status: 'EFFECT_IMPLEMENTED' }), mk('x_b', { set: 'imported', status: 'DATA_READY', pendingText: '畫出一條河' })]);
+    const ids = (q: CardQuery): string[] => queryCards(db, q).map((c) => c.id);
+    expect(ids({ set: 'workshop' })).toEqual(['w_a']);
+    expect(ids({ status: 'DATA_READY' })).toEqual(['x_b']);
+    expect(ids({ set: 'workshop', status: 'DATA_READY' })).toEqual([]);
+    expect(ids({ set: null, status: null })).toHaveLength(queryCards(db, {}).length);
+    expect(setsOf([...queryCards(db, {}), { set: 'zz' }])).toEqual(['core', 'workshop', 'imported', 'zz']);
+    expect([setName('core'), setName('zz')]).toEqual(['基本系列', 'zz']);
+  });
+  it('搜尋編號、未完成的效果原文和歷史介紹；空白分開的字都要符合', () => {
+    const db = core.with([mk('x_b', { name: '巨大蠟筆', status: 'DATA_READY', pendingText: '畫出一條河', flavor: '倉庫裡找到的' })]);
+    const ids = (q: CardQuery): string[] => queryCards(db, q).map((c) => c.id);
+    expect(ids({ text: 'DE_TIGER' })).toEqual(['de_tiger']);
+    expect(ids({ text: '一條河' })).toEqual(['x_b']);
+    expect(ids({ text: '倉庫裡找到' })).toEqual([]);
+    expect(ids({ text: '倉庫裡找到', searchFlavor: true })).toEqual(['x_b']);
+    expect(ids({ text: ' 蠟筆　一條河 ' })).toEqual(['x_b']);
+    expect(ids({ text: '蠟筆 重甲' })).toEqual([]);
   });
 });
