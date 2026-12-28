@@ -1,6 +1,6 @@
 import { isUnitType, type CardType, type KeywordId, type LineName } from '../cards/Card';
 import type { Battle } from './Battle';
-import { defenseOf, hqOwner, locate, other, type CardInstance, type PlayerId, type Ref, type Unit } from './GameState';
+import { defenseOf, hqOwner, hqRef, locate, other, type CardInstance, type PlayerId, type Ref, type Unit } from './GameState';
 import { hasMechanic, MECHANICS, mechanicsOf } from './keywords';
 import { getTerrain, RULES } from './rules';
 import { reduceDamage } from './stats';
@@ -90,6 +90,12 @@ export function dealDamage(b: Battle, target: Ref, amount: number, source?: Ref,
   b.bus.emit({ type: 'DAMAGE', player: u.owner, target, targetCardId: u.cardId, amount: real, ...(source ? { uid: source } : {}) });
   if (real > 0) for (const { id, m } of mechanicsOf(u)) if (m.lostOnDamage) removeKeyword(b, u.uid, id);
   return real;
+}
+/** 士氣傷害：依這場對戰的觸發次數扣 1、2、3…。不走 dealDamage，所以不會被減少或轉移，也不發出 DAMAGE 事件。 */
+export function moraleDamage(b: Battle, u: Unit): void {
+  const pl = b.s.players[u.owner], amount = ++pl.morale;
+  pl.hq -= amount;
+  b.bus.emit({ type: 'MORALE', player: u.owner, uid: u.uid, cardId: u.cardId, target: hqRef(u.owner), amount });
 }
 export function heal(b: Battle, target: Ref, amount: number): void {
   const hq = hqOwner(target);

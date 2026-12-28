@@ -1,9 +1,10 @@
 import type { View } from '../engine/Battle';
 import { coversOf, isGround } from '../engine/CombatResolver';
 import { defenseOf, hqRef, other, publicKredit, unitsOf, type GameAction, type GameState, type PlayerId, type Unit } from '../engine/GameState';
+import { moraleLoss } from '../engine/keywords';
 import { attackOf, maxAttacksOf } from '../engine/stats';
 
-const KEYWORD_VALUE: Record<string, number> = { blitz: 0.2, fury: 1.5, guard: 1.2, armor: 1.5, smoke: 0.8, ambush: 0.7, airborne: 0, mobilize: 1.8, bond: 0.3, entrench: 0.3 };
+const KEYWORD_VALUE: Record<string, number> = { blitz: 0.2, fury: 1.5, guard: 1.2, armor: 1.5, smoke: 0.8, ambush: 0.7, airborne: 0, mobilize: 1.8, bond: 0.3, entrench: 0.3, coop: -0.3 };
 
 export function unitValue(v: View, u: Unit): number {
   let n = attackOf(v, u) * 1.2 + defenseOf(u) * 0.9 + 0.6;
@@ -41,9 +42,11 @@ export function evaluate(v: View, me: PlayerId): number {
   const foe = other(me);
   let n = side(me) - side(foe);
   const threat = hqPressure(v, foe), push = hqPressure(v, me);
-  n -= threat * 0.35; n += push * 0.35;
-  if (threat >= s.players[me].hq) n -= 25;
-  if (push >= s.players[foe].hq) n += 12;
+  // 士氣傷害在回合開始時一定會扣，不像攻擊還能擋，所以算得比威脅重
+  const myLoss = moraleLoss(s, me), foeLoss = moraleLoss(s, foe);
+  n -= threat * 0.35 + myLoss * 1.2; n += push * 0.35 + foeLoss * 1.2;
+  if (threat + myLoss >= s.players[me].hq) n -= 25;
+  if (push + foeLoss >= s.players[foe].hq) n += 12;
   return n;
 }
 /** 對手手上可能有啟動的反制。只看得到他留了多少補給、有幾張手牌，所以只能猜。 */

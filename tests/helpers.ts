@@ -20,7 +20,7 @@ export const testCards: CardDef[] = [
   mk('big', { attack: 9, defense: 9 }), mk('zero', { attack: 0 }),
   mk('guard', { keywords: { guard: 1 } }), mk('smoke', { keywords: { smoke: 1 } }), mk('armor', { keywords: { armor: 1 } }), mk('fury', { keywords: { fury: 1 } }),
   mk('blitz', { keywords: { blitz: 1 } }), mk('ambush', { keywords: { ambush: 1 } }), mk('air', { keywords: { airborne: 1 } }), mk('mob', { keywords: { mobilize: 1 } }),
-  mk('bond', { keywords: { bond: 1 } }), mk('dig', { keywords: { entrench: 1 } }), mk('other', { nation: 'japan' }),
+  mk('bond', { keywords: { bond: 1 } }), mk('dig', { keywords: { entrench: 1 } }), mk('coop', { keywords: { coop: 1 } }), mk('other', { nation: 'japan' }),
 ];
 
 /** 直接擺好局面：已經開打、輪到 0 號、雙方補給 10 */

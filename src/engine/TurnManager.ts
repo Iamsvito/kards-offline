@@ -1,7 +1,7 @@
 import type { Battle } from './Battle';
 import { allUnits, disarmed, other, unitsOf, type PlayerId } from './GameState';
-import { mechanicsOf } from './keywords';
-import { changeStats, drawCards } from './mutations';
+import { breaksMorale, mechanicsOf } from './keywords';
+import { changeStats, drawCards, moraleDamage } from './mutations';
 import { shuffle } from './rng';
 import { getTerrain, RULES } from './rules';
 import { checkHq, checkTurnLimit } from './WinCondition';
@@ -38,6 +38,9 @@ export function startTurn(b: Battle): void {
     const d = m.onOwnTurnStart?.(u);
     if (d) changeStats(b, u.uid, d.attack, d.defense);
   }
+  // 由左到右，每個沒滿足條件的單位各算一次；總部因此歸零就立刻結束，不抽牌也不發動延遲效果
+  for (const u of unitsOf(s, p).filter((x) => breaksMorale(s, x))) moraleDamage(b, u);
+  if (checkHq(b)) return;
   if (s.turn > 1 || RULES.firstPlayerDrawsOnTurnOne) drawCards(b, p, 1);
   const mine = s.delayed.filter((d) => d.owner === p);
   for (const d of mine) d.turns--;

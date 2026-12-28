@@ -34,7 +34,7 @@ export function createState(cfg: MatchConfig, db: CardDatabase): GameState {
     const hand = deck.splice(0, (p === first ? RULES.firstHand : RULES.secondHand) + hq.openingCards);
     return {
       hqId: d.hq, hq: hq.defense, hqMax: hq.defense, deck, hand, discard: [], support: [], hqIndex: 0,
-      kredit: 0, maxKredit: 0, fatigue: 0, mulliganed: false,
+      kredit: 0, maxKredit: 0, fatigue: 0, morale: 0, mulliganed: false,
     };
   };
   const players: [PlayerState, PlayerState] = [make(0), make(1)];

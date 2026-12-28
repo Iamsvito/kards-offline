@@ -57,6 +57,8 @@ export interface PlayerState {
   kredit: number;
   maxKredit: number;
   fatigue: number;
+  /** 這場對戰已經觸發過幾次士氣傷害；下一次的傷害是這個數字加 1 */
+  morale: number;
   mulliganed: boolean;
 }
 

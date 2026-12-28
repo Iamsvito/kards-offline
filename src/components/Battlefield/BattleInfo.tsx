@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import type { CardDatabase } from '../../cards/CardDatabase';
 import { guardsOf, interceptorsOf } from '../../engine/CombatResolver';
 import { defenseOf, hqOwner, isPinned, locate, type GameState, type PlayerId, type Unit } from '../../engine/GameState';
-import { allKeywords } from '../../engine/keywords';
+import { allKeywords, breaksMorale, moraleLoss } from '../../engine/keywords';
 import { getHq } from '../../engine/rules';
 import { attackOf, cardCostOf, maxAttacksOf, opCostOf } from '../../engine/stats';
 import { nations } from '../../nations/NationRegistry';
@@ -28,6 +28,7 @@ function UnitState({ u, s, db }: { u: Unit; s: GameState; db: CardDatabase }) {
       {lost.length > 0 && <p>已失去{lost.map((k) => `「${k.name}」`).join('')}</p>}
       <Protection s={s} db={db} target={u.uid} guards={guards} />
       {isPinned(s, u) && <p>被壓制：第 {u.pinned} 回合結束前不能移動和攻擊，還是會反擊和守備</p>}
+      {breaksMorale(s, u) && <p>場上沒有其他同國友軍：{u.owner === s.active ? '下次輪到這一方時' : '這一方的回合一開始'}，總部會受到士氣傷害</p>}
       {status && <p>{status}</p>}
     </div>
   );
@@ -58,6 +59,7 @@ export function BattleInfo({ info, s, db, viewer }: { info: InfoKey; s: GameStat
       <h2>{hq.name}</h2>
       <p className="muted">{owner === viewer ? '我方' : '敵方'}總部・{nations.get(hq.nation).name}</p>
       <p>防禦 {Math.max(0, pl.hq)}/{hq.defense}。歸零就輸了。</p>
+      {(pl.morale > 0 || moraleLoss(s, owner) > 0) && <p>士氣傷害已經觸發 {pl.morale} 次，下一次是 {pl.morale + 1} 點。{moraleLoss(s, owner) > 0 && `照現在的場面，這一方下個回合開始時會受到 ${moraleLoss(s, owner)} 點。`}</p>}
       <Protection s={s} db={db} target={id} guards={guards} />
       {guards.length === 0 && <p>旁邊沒有守備單位</p>}
     </div>

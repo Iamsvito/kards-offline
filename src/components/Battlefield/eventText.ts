@@ -15,6 +15,7 @@ export function eventText(e: GameEvent, db: CardDatabase, viewer: PlayerId, reve
     case 'DRAW': return open ? `${who}抽到${name(e.cardId)}` : `${who}抽 1 張牌`;
     case 'BURN': return `${who}手牌滿了，${name(e.cardId)}進棄牌堆`;
     case 'FATIGUE': return `${who}牌庫空了，總部損失 ${n}`;
+    case 'MORALE': return `${who}${name(e.cardId)}沒有同國友軍協力，總部受到 ${n} 點士氣傷害`;
     case 'DEPLOY': return `${who}部署${name(e.cardId)}`;
     case 'SUMMON': return `${who}增援${name(e.cardId)}`;
     case 'MOVE': return `${who}${name(e.cardId)}${e.target === 'front' ? '推進到前線' : '退回支援線'}`;

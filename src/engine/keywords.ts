@@ -1,6 +1,6 @@
 import data from '../../data/keywords/keywords.json';
 import { KEYWORD_IDS, type KeywordId, type LineName } from '../cards/Card';
-import type { GameState, Unit } from './GameState';
+import type { GameState, PlayerId, Unit } from './GameState';
 import { unitsOf } from './GameState';
 
 export interface KeywordInfo { id: KeywordId; name: string; text: string; hasValue?: boolean }
@@ -25,6 +25,8 @@ export interface KeywordMechanic {
   attackBonus?: (s: GameState, u: Unit) => number;
   /** 回傳要套用的能力值變化 */
   onEnterFront?: (u: Unit) => { attack: number; defense: number } | null;
+  /** 自己的回合開始時沒滿足，總部就受到士氣傷害 */
+  moraleMet?: (s: GameState, u: Unit) => boolean;
   onOwnTurnStart?: (u: Unit) => { attack: number; defense: number } | null;
 }
 
@@ -50,6 +52,7 @@ export const MECHANICS: Record<KeywordId, KeywordMechanic> = {
       return { attack: 0, defense: 2 };
     },
   },
+  coop: { moraleMet: (s, u) => unitsOf(s, u.owner).some((x) => x !== u && x.nation === u.nation) },
 };
 
 const INFO = new Map((data.keywords as KeywordInfo[]).map((k) => [k.id, k]));
@@ -67,5 +70,12 @@ export function mechanicsOf(u: Unit): Array<{ id: KeywordId; value: number; m: K
     if (value) out.push({ id: id as KeywordId, value, m: MECHANICS[id as KeywordId] });
   }
   return out;
+}
+/** 這個單位現在會不會在自己的回合開始時造成士氣傷害 */
+export const breaksMorale = (s: GameState, u: Unit): boolean => mechanicsOf(u).some((x) => x.m.moraleMet?.(s, u) === false);
+/** 照現在的場面，這一方下次回合開始時總部會受到多少士氣傷害 */
+export function moraleLoss(s: GameState, p: PlayerId): number {
+  const n = unitsOf(s, p).filter((u) => breaksMorale(s, u)).length;
+  return n * s.players[p].morale + (n * (n + 1)) / 2;
 }
 export const hasMechanic = (u: Unit, key: keyof KeywordMechanic): boolean => mechanicsOf(u).some((x) => x.m[key] !== undefined);
