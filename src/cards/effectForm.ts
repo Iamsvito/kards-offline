@@ -152,8 +152,8 @@ export function applyRecipe(c: CardDef, r: Recipe): CardDef {
 }
 
 /** 參考費用：拿內建 112 張單位卡的數值和費用做線性迴歸得到的係數，四捨五入後平均只差 0.1 費。
- * 動員在規則版本 3 變強，它的係數照後備師重新估過。 */
-const KEYWORD_COST: Record<KeywordId, number> = { blitz: 0.4, fury: 0.63, guard: 0.09, armor: 0.13, smoke: 0.57, ambush: 0.23, airborne: 0.49, mobilize: 1.1, bond: 0.11, entrench: 0.16 };
+ * 動員在規則版本 3 變強，它的係數照後備師重新估過。協力是缺點，內建卡還沒有用到，係數是估計值。 */
+const KEYWORD_COST: Record<KeywordId, number> = { blitz: 0.4, fury: 0.63, guard: 0.09, armor: 0.13, smoke: 0.57, ambush: 0.23, airborne: 0.49, mobilize: 1.1, bond: 0.11, entrench: 0.16, coop: -0.3 };
 const TYPE_COST: Partial<Record<CardType, number>> = { tank: 0.15, artillery: 0.83, fighter: 0.37, bomber: 0.58 };
 export function suggestCost(c: CardDef): number | null {
   if (!isUnitType(c.type)) return null;

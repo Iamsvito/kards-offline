@@ -21,7 +21,7 @@ export const ACTIONS = [
 ] as const;
 export type ActionName = (typeof ACTIONS)[number];
 
-export const KEYWORD_IDS = ['blitz', 'fury', 'guard', 'armor', 'smoke', 'ambush', 'airborne', 'mobilize', 'bond', 'entrench'] as const;
+export const KEYWORD_IDS = ['blitz', 'fury', 'guard', 'armor', 'smoke', 'ambush', 'airborne', 'mobilize', 'bond', 'entrench', 'coop'] as const;
 export type KeywordId = (typeof KEYWORD_IDS)[number];
 export type KeywordMap = Partial<Record<KeywordId, number>>;
 

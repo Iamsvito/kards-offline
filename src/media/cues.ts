@@ -19,7 +19,7 @@ function mainCue(all: GameEvent[], viewer: PlayerId): { cue: Cue; types: Array<G
   const over = events.find((e) => e.type === 'GAME_OVER');
   if (over) return { cue: over.player === viewer ? 'win' : 'lose', types: [] };
   const order: Array<[Cue, Array<GameEvent['type']>]> = [
-    ['counter', ['COUNTER_FIRED']], ['boom', ['DEATH']], ['hit', ['DAMAGE', 'ATTACK']], ['heal', ['HEAL']], ['move', ['MOVE']], ['card', ['DEPLOY', 'ORDER', 'COUNTER_SET', 'COUNTER_UNSET']], ['turn', ['TURN_START']],
+    ['counter', ['COUNTER_FIRED']], ['boom', ['DEATH']], ['hit', ['DAMAGE', 'ATTACK', 'MORALE']], ['heal', ['HEAL']], ['move', ['MOVE']], ['card', ['DEPLOY', 'ORDER', 'COUNTER_SET', 'COUNTER_UNSET']], ['turn', ['TURN_START']],
   ];
   const hit = order.find(([, types]) => events.some((e) => types.includes(e.type)));
   return hit ? { cue: hit[0], types: hit[1] } : null;

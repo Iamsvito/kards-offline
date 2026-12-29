@@ -36,7 +36,7 @@
 .unit .atk.up, .unit .def.up { color: #a9f0c2; } .unit .atk.down, .unit .def.down { color: #ffd27a; }
 .unit-kws { position: absolute; left: 0; top: 0; display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; }
 .unit-kws i { font-style: normal; font-size: calc(var(--u) * .105); line-height: 1.35; padding: 0 3px; background: var(--ink); color: #fff; border-radius: 2px; }
-.unit-kws i.pinned { background: #a5341f; }
+.unit-kws i.unmet, .unit-kws i.pinned { background: #a5341f; }
 .unit.sick .unit-art { opacity: .5; }
 .unit.has-smoke .unit-art { filter: blur(1.5px) grayscale(.7); }
 .unit.has-guard { border-width: 4px; }

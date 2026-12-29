@@ -43,6 +43,7 @@ export function EffectsLayer({ root, batch, viewer, db, quiet }: { root: RefObje
         f.push({ key, x: p.x + (n % 2 ? 26 : 0), y: p.y - Math.floor(n / 2) * 24, text, kind });
       };
       if (e.type === 'DAMAGE') add(e.amount ? `-${e.amount}` : '擋下', e.amount ? 'hurt' : 'block');
+      if (e.type === 'MORALE') add(`士氣 -${e.amount}`, 'hurt');
       if (e.type === 'HEAL') add(`+${e.amount}`, 'heal');
       if (e.type === 'STATS') add(`${(e.attack ?? 0) >= 0 ? '+' : ''}${e.attack}/${(e.defense ?? 0) >= 0 ? '+' : ''}${e.defense}`, 'buff');
       if (e.type === 'ATTACK') { const a = at(e.uid); if (a && p) s.push({ key, x1: a.x, y1: a.y, x2: p.x, y2: p.y, foe: e.player !== viewer }); }
